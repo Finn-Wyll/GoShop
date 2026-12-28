@@ -61,7 +61,7 @@ export const CATALOG: CatalogItem[] = [
     must: [/chicken/i, /breast/i], not: /crumbed|smoked|sliced|stir ?fry|schnitzel|nugget|burger|strips|free range|free-range|mayo|noodle|flavour|cooked|roast|topped|stuffed|mozzarella|marinated|basted/i,
   },
   {
-    id: "beef-mince", name: "Lean Beef Mince", size: "500 g", aliases: ["mince", "beef mince", "lean mince", "lean beef mince"], search: "lean beef mince",
+    id: "beef-mince", name: "Lean Beef Mince", size: "1 kg", aliases: ["mince", "beef mince", "lean mince", "lean beef mince"], search: "lean beef mince",
     must: [/mince/i, /beef|lean/i], not: /ostrich|chicken|pork|lamb|soya|spice|pie|vetkoek|flavour|plant/i,
   },
   {
@@ -157,7 +157,7 @@ export const CATALOG: CatalogItem[] = [
     must: [/coca-? ?cola|coke/i], not: /zero|light|no sugar|diet|vanilla|cherry/i,
   },
   {
-    id: "toilet-paper", name: "2 Ply Toilet Paper", size: "18 pack", aliases: ["toilet paper", "loo paper", "toilet roll", "loo roll"], search: "2 ply toilet paper",
+    id: "toilet-paper", name: "2 Ply Toilet Paper", size: "18 pack", aliases: ["toilet paper", "2 ply toilet paper", "loo paper", "toilet roll", "loo roll"], search: "toilet rolls",
     must: [/toilet/i, /2[ -]?ply|twin ?saver|baby soft|two ply|toilet paper|toilet rolls?/i], not: /1[ -]?ply|wet|moist|holder|brush|cleaner|seat/i,
   },
   {

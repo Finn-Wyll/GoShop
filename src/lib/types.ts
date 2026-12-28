@@ -48,7 +48,7 @@ export interface RawProduct {
   perKg?: boolean;
   /** The name without its alternatives: "Tomato or Chilli Sauce" is also "Tomato Sauce". */
   plainName?: string;
-  /** How many you must buy to get this price each. */
+  /** How many you get for `price`, in a deal like "3 for R50". */
   buy?: number;
   /** ISO date of the last day at this price. */
   until?: string;
@@ -60,16 +60,22 @@ export interface RawProduct {
   leaflet?: LeafletSpot;
 }
 
+export const NO_SIZE = "size not given";
+
 /** A product matched to a list item. */
 export interface Offer {
   id: string;
   store: StoreId;
   name: string;
-  /** What this pack costs at the till. Never worked out from another size. */
+  /** What you pay at the till: for one pack, or for all of `buy` together. Never divided. */
   price: number;
-  /** The pack's size, when it is not the one asked for. Such a pack is only used if the shopper picks it. */
+  /** The pack's size, when it is not the one asked for, or that its name gives none. */
   otherSize?: string;
-  /** For goods sold by weight: the price of a kilogram. `price` is for the weight on the list. */
+  /** Exactly twice the size asked for, so one can replace two. */
+  double?: boolean;
+  /** Matches the words less closely than something else this store sells. Never chosen unasked. */
+  loose?: boolean;
+  /** For goods sold by weight: the price of a kilogram. `price` is that times the kilograms wanted. */
   perKg?: number;
   origin: Origin;
   /** ISO date the price was seen. */
@@ -79,7 +85,7 @@ export interface Offer {
   note?: string;
   /** Far below similar products, so it may be out of date or misread. */
   suspect?: boolean;
-  /** How many you must buy to get this price each. */
+  /** How many you get for `price`, in a deal like "3 for R50". */
   buy?: number;
   /** ISO date of the last day at this price. */
   until?: string;

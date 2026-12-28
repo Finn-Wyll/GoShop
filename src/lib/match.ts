@@ -1,14 +1,16 @@
 import { catalogSize, findCatalogItem, words } from "./catalog";
 import { formatSize, parseSize, sizeRatio, stripSize } from "./size";
 import type { RawProduct, Size, StoreId } from "./types";
-import { STORE_IDS } from "./types";
+import { NO_SIZE, STORE_IDS } from "./types";
 
 export interface Match {
   product: RawProduct;
-  /** What it costs at the till. Only goods sold by weight are worked out for the size wanted. */
+  /** What it costs at the till. Goods sold by weight are multiplied up to the kilograms wanted, never divided down. */
   price: number;
   /** The pack's own size, when it is too different to compare. */
   otherSize?: string;
+  double?: boolean;
+  loose?: boolean;
   /** Far below everything similar, so more likely an old listing than a bargain. */
   suspect: boolean;
 }
@@ -20,6 +22,8 @@ const NEAR = 0.15;
 const OFFER_RANGE = [0.3, 2.6] as const;
 const NOT_THE_PRODUCT = /flavou?r|scented|x \d{2}\b/i;
 const PER_STORE = 6;
+/** Deals and double packs sort last, so these many are kept as well. */
+const EXTRAS = 2;
 /** Below this share of the usual price for the same size, a listing is suspect. */
 const SUSPECT_BELOW = 0.6;
 const SUSPECT_SAMPLE = 5;
@@ -72,33 +76,51 @@ function commonSize(found: Candidate[]): Size | undefined {
   return [...tally.values()].sort((a, b) => b.stores.size - a.stores.size || b.count - a.count)[0]?.size;
 }
 
+/** Sorts after every known size. */
+const UNKNOWN = 99;
+
+/** How a product compares with the size wanted, or null when it is too far off to offer. */
+function fitTo(target: Size, product: RawProduct): { price: number; off: number; otherSize?: string; double?: boolean } | null {
+  const ratio = sizeRatio(product.size, target);
+  if (!product.size && !product.buy) return { price: product.price, off: UNKNOWN, otherSize: NO_SIZE };
+  if (ratio === undefined) return null;
+  // Meat by the kilogram: two kilograms cost twice the price. Less than one is left as another size.
+  if (product.perKg && ratio <= 1 + SAME) return { price: Math.round(product.price * Math.max(1, sizeRatio(target, product.size!)!) * 100) / 100, off: 0 };
+  if (ratio < OFFER_RANGE[0] || ratio > OFFER_RANGE[1]) return null;
+  const apart = Math.abs(ratio - 1);
+  if (apart <= NEAR) return { price: product.price, off: apart <= SAME ? 0 : apart };
+  return { price: product.price, off: Math.abs(Math.log(ratio)), otherSize: formatSize(product.size!), double: (!product.buy && Math.abs(ratio - 2) <= 2 * SAME) || undefined };
+}
+
 export function matchProducts(text: string, products: RawProduct[]) {
   const staple = findCatalogItem(text);
   const found = candidates(text, products);
   const target = staple ? catalogSize(staple) : (parseSize(text) ?? commonSize(found));
 
   const usual = target
-    ? found.filter((c) => Math.abs((sizeRatio(c.product.size, target) ?? 0) - 1) <= SAME).map((c) => c.product.price).sort((a, b) => a - b)
+    ? found.filter((c) => !c.product.buy && Math.abs((sizeRatio(c.product.size, target) ?? 0) - 1) <= SAME).map((c) => c.product.price).sort((a, b) => a - b)
     : [];
   const ceiling = suspectCeiling(usual);
 
   const byStore = Object.fromEntries(STORE_IDS.map((id) => [id, [] as Match[]])) as Record<StoreId, Match[]>;
   for (const store of STORE_IDS) {
-    byStore[store] = found
-      .filter((c) => c.product.store === store)
-      .flatMap((c) => {
-        const { product } = c;
-        if (!target) return [{ ...c, off: 0, price: product.price, otherSize: undefined as string | undefined }];
-        const ratio = sizeRatio(product.size, target);
-        if (ratio === undefined || (!product.perKg && (ratio < OFFER_RANGE[0] || ratio > OFFER_RANGE[1]))) return [];
-        if (product.perKg) return [{ ...c, off: 0, price: product.price / ratio, otherSize: undefined }];
-        const apart = Math.abs(ratio - 1);
-        return [{ ...c, off: apart <= SAME ? 0 : Math.abs(Math.log(ratio)), price: product.price, otherSize: apart <= NEAR ? undefined : formatSize(product.size!) }];
-      })
-      .map((c) => ({ ...c, suspect: !c.otherSize && c.price <= ceiling }))
-      .sort((a, b) => Number(a.suspect) - Number(b.suspect) || Number(!!a.otherSize) - Number(!!b.otherSize) || a.off - b.off || a.trailing - b.trailing || a.price - b.price)
-      .slice(0, PER_STORE)
-      .map(({ product, price, otherSize, suspect }) => ({ product, price: Math.round(price * 100) / 100, otherSize, suspect }));
+    const matches = found.filter((c) => c.product.store === store).flatMap(({ product, trailing }) => {
+      const fit = target ? fitTo(target, product) : { price: product.price, off: 0 };
+      return fit ? [{ product, trailing, otherSize: undefined, double: undefined, ...fit }] : [];
+    });
+    const closest = Math.min(...matches.map((m) => m.trailing));
+    const sized = matches.some((m) => m.off < UNKNOWN);
+    let deals = 0;
+    let doubles = 0;
+    byStore[store] = matches
+      // One without a size only helps when there is nothing better, and only if it is the product itself.
+      .filter((m) => m.off < UNKNOWN || (!sized && !m.trailing))
+      .map((m) => ({ ...m, loose: m.trailing > closest || undefined, suspect: (!m.otherSize || !!m.double) && m.price <= ceiling * (m.double ? 2 : 1) * (m.product.buy ?? 1) }))
+      .sort((a, b) =>
+        Number(a.suspect) - Number(b.suspect) || Number(!!a.otherSize) - Number(!!b.otherSize) || Number(!!a.product.buy) - Number(!!b.product.buy) ||
+        a.off - b.off || a.trailing - b.trailing || a.price - b.price)
+      .filter((m, i) => i < PER_STORE || (m.product.buy && !m.otherSize ? deals++ < EXTRAS : m.double && doubles++ < EXTRAS))
+      .map(({ product, price, otherSize, double, loose, suspect }) => ({ product, price, otherSize, double, loose, suspect }));
   }
   return { target, byStore };
 }

@@ -1,4 +1,3 @@
-import { rands } from "../../format";
 import { parseSize } from "../../size";
 import { HOME_REGION, type LeafletStatus, type RawProduct, type SparChoice, type StoreId, type StoreSpecials } from "../../types";
 import { parseBoxedPage, type BoxedStore } from "./boxed";
@@ -92,16 +91,12 @@ const plain = (name: string) =>
 const CARDS: Partial<Record<StoreId, string>> = { spar: "a SPAR Rewards", pnp: "a Smart Shopper", checkers: "an Xtra Savings" };
 
 export function toProduct(deal: DatedDeal, i: number): RawProduct {
-  const note = [
-    deal.buy > 1 && `Only when you buy ${deal.buy} for ${rands(deal.price)}.`,
-    deal.card && `Needs ${CARDS[deal.store]} card.`,
-  ].filter(Boolean).join(" ");
   return {
     id: `leaflet-${deal.file}-${i}`,
     store: deal.store,
     name: deal.name,
     plainName: plain(deal.name),
-    price: Math.round((deal.price / deal.buy) * 100) / 100,
+    price: deal.price,
     size: deal.perKg ? { value: 1000, unit: "g" } : parseSize(deal.name),
     perKg: deal.perKg || undefined,
     url: deal.image,
@@ -109,7 +104,7 @@ export function toProduct(deal: DatedDeal, i: number): RawProduct {
     origin: "leaflet",
     buy: deal.buy > 1 ? deal.buy : undefined,
     until: deal.until,
-    note: note || undefined,
+    note: deal.card ? `Needs ${CARDS[deal.store]} card.` : undefined,
   };
 }
 

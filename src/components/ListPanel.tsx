@@ -2,7 +2,7 @@
 
 import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { defaultOffer, isRecent } from "@/lib/basket";
+import { isRecent, planFor } from "@/lib/basket";
 import { CATALOG, words } from "@/lib/catalog";
 import { plural, rands } from "@/lib/format";
 import { describe, itemKey } from "@/lib/parse";
@@ -144,12 +144,13 @@ function status(lookup: Lookup | undefined, waiting: boolean, size: string | nul
   if (lookup?.status === "loading") return "Checking prices…";
   if (lookup?.status === "error") return "Couldn’t check this one";
   if (lookup?.status === "done") {
-    const first = STORE_IDS.flatMap((s) => defaultOffer(lookup.result.offers[s], qty) ?? []);
+    const plans = STORE_IDS.flatMap((s) => planFor(lookup.result.offers[s], qty) ?? []);
     // Match the comparison: an old price only counts when there is nothing newer.
-    const recent = first.filter((o) => isRecent(o.seen, new Date()));
-    const prices = (recent.length ? recent : first).map((o) => o.price);
+    const recent = plans.filter((p) => p.parts.every(({ offer }) => isRecent(offer.seen, new Date())));
+    const prices = (recent.length ? recent : plans).map((p) => p.cost);
+    const deal = STORE_IDS.flatMap((s) => lookup.result.offers[s]).find((o) => o.buy && !o.otherSize);
     const label = lookup.result.size ?? "";
-    return prices.length ? [label, `from ${rands(Math.min(...prices))}`].filter(Boolean).join(", ") : STORE_IDS.some((s) => lookup.result.offers[s].length) ? `No ${label || "match"}, only other sizes` : "No prices found";
+    return prices.length ? [label, `from ${rands(Math.min(...prices))}${qty > 1 ? ` for ${qty}` : ""}`].filter(Boolean).join(", ") : deal ? `Only ${deal.buy} for ${rands(deal.price)}` : STORE_IDS.some((s) => lookup.result.offers[s].length) ? `No exact match for ${label || "this"}` : "No prices found";
   }
   return waiting ? "Waiting…" : (size ?? "Any size");
 }

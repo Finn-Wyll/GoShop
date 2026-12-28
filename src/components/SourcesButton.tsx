@@ -40,7 +40,10 @@ export function SourcesButton() {
             <section>
               <h3 className="font-semibold">How a Store Wins</h3>
               <p>
-                A store needs a price from the last {RECENT_DAYS} days for most of your list. Older prices still show, but they can’t win. Where a store has no price for the size on your list, its total uses the middle of what the others charge, marked “est.”
+                A store needs a price from the last {RECENT_DAYS} days for most of your list. Older prices still show, but they can’t win. Where a store has no price for the size on your list, its total uses a price from the middle of what the others charge, marked “est.”
+              </p>
+              <p className="mt-2">
+                Prices are never divided. Two of an item cost twice the price, or one pack of double the size if that is less. A deal like “3 for R50” counts once your list has all 3, also when different items share the same special.
               </p>
             </section>
             <p className="text-sm text-ink-soft">GoShop is independent and is not run by any of these stores.</p>

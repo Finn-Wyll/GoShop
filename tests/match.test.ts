@@ -25,6 +25,17 @@ describe("matchProducts", () => {
     expect(m).toMatchObject({ price: 79.99, otherSize: "30 pack" });
   });
 
+  it("offers a product without a size only when there is nothing better", () => {
+    const beef = p("pnp", "PnP Beef Mince", 145.99);
+    expect(matchProducts("mince", [beef]).byStore.pnp).toMatchObject([{ price: 145.99, otherSize: "size not given" }]);
+    expect(matchProducts("mince", [beef, p("pnp", "Lean Beef Mince 1kg", 150)]).byStore.pnp).toHaveLength(1);
+  });
+
+  it("spots the pack of exactly double the size", () => {
+    const r = matchProducts("jasmine rice 1kg", [p("checkers", "Jasmine Rice 1kg", 42), p("checkers", "Jasmine Rice 2kg", 74), p("checkers", "Jasmine Rice 1.5kg", 60)]);
+    expect(r.byStore.checkers.map((m) => [m.price, m.double])).toEqual([[42, undefined], [60, undefined], [74, true]]);
+  });
+
   it("takes eggs without a size to be the 30 pack", () => {
     const [m] = matchProducts("eggs", [p("checkers", "Checkers Housebrand Large Eggs 30 Pack", 79.99)]).byStore.checkers;
     expect(m).toMatchObject({ price: 79.99, otherSize: undefined });

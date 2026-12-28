@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildBasket, defaultOffer } from "@/lib/basket";
 import { matchProducts } from "@/lib/match";
 import { alike, currentDeals, toProduct, type DatedDeal } from "@/lib/sources/leaflet";
 import { parseDates, parsePage, type Deal, type Page } from "@/lib/sources/leaflet/deals";
 import { joinCents, type TextBox } from "@/lib/sources/leaflet/read";
 import { parseRegion } from "@/lib/sources/leaflet/site";
-import type { Offer } from "@/lib/types";
 
 const PRINT = 0.012;
 /** A label's lines, one under the other, in the leaflet's small print. */
@@ -115,8 +113,8 @@ it("spots the same special in two leaflets", () => {
 describe("leaflet prices in a comparison", () => {
   const dated = (d: Partial<DatedDeal> & { name: string; price: number }) => toProduct({ buy: 1, perKg: false, card: false, store: "spar", file: "a.jpg", image: "https://x.example/a.jpg", at: { x0: 0.1, y0: 0.2, x1: 0.3, y1: 0.4 }, until: "2027-01-03", ...d }, 0);
 
-  it("shares a multi-buy price out and says so", () => {
-    expect(dated({ name: "Macaroni 500 g", price: 30, buy: 2, card: true })).toMatchObject({ price: 15, buy: 2, note: "Only when you buy 2 for R30.00. Needs a SPAR Rewards card." });
+  it("keeps what a multi-buy costs together", () => {
+    expect(dated({ name: "Macaroni 500 g", price: 30, buy: 2, card: true })).toMatchObject({ price: 30, buy: 2, note: "Needs a SPAR Rewards card." });
   });
   it("keeps the picture it was read from, and names the right card", () => {
     expect(dated({ name: "Macaroni 500 g", price: 30, card: true, store: "pnp" })).toMatchObject({ store: "pnp", note: "Needs a Smart Shopper card.", leaflet: { image: "https://x.example/a.jpg", at: { x0: 0.1, y0: 0.2 } } });
@@ -125,19 +123,12 @@ describe("leaflet prices in a comparison", () => {
     const beans = dated({ name: "Koo Baked Beans in Tomato or Chilli Sauce 400g", price: 14.99 });
     expect(matchProducts("baked beans", [beans]).byStore.spar).toHaveLength(1);
   });
-  it("scales a price per kg to the pack on the list", () => {
+  it("multiplies a price per kg, and never divides it", () => {
     const mince = dated({ name: "Bulk Lean Beef Mince", price: 119.99, perKg: true });
-    expect(matchProducts("mince", [mince]).byStore.spar[0]).toMatchObject({ price: 60, otherSize: undefined });
-  });
-  it("only counts a multi-buy when the list has enough of them", () => {
-    const offer = (id: string, price: number, buy?: number): Offer => ({ id, store: "spar", name: id, price, origin: "leaflet", seen: "2026-12-28", sourceName: "", buy });
-    const offers = [offer("two", 15, 2), offer("one", 20)];
-    expect(defaultOffer(offers, 1)?.id).toBe("one");
-    expect(defaultOffer(offers, 2)?.id).toBe("two");
-    const result = { key: "pasta", name: "Pasta", size: null, offers: { spar: [offers[0]], checkers: [offer("c", 18)], pnp: [], woolworths: [] }, failed: [] };
-    const quote = (qty: number) => buildBasket([{ id: "1", key: "pasta", name: "Pasta", size: null, qty, result }], new Date("2026-12-28")).lines[0].quotes.spar.kind;
-    expect(quote(1)).toBe("estimate");
-    expect(quote(2)).toBe("price");
+    const spar = (text: string) => matchProducts(text, [mince]).byStore.spar[0];
+    expect(spar("mince")).toMatchObject({ price: 119.99, otherSize: undefined });
+    expect(spar("mince 2kg")).toMatchObject({ price: 239.98, otherSize: undefined });
+    expect(spar("mince 500g")).toMatchObject({ price: 119.99, otherSize: "1 kg", double: true });
   });
 });
 

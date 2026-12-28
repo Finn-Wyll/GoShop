@@ -34,13 +34,15 @@ const SOURCE_NAMES: Record<Exclude<Origin, "leaflet" | "yours">, string> = {
   feed: "Your feed",
 };
 
-function toOffer({ product, price, otherSize, suspect }: Match, at: string): Offer {
+function toOffer({ product, price, otherSize, double, loose, suspect }: Match, at: string): Offer {
   return {
     id: product.id,
     store: product.store,
     name: product.name,
     price,
     otherSize,
+    double,
+    loose,
     perKg: product.perKg ? product.price : undefined,
     origin: product.origin,
     seen: product.seen ?? at,

@@ -76,8 +76,11 @@ The URL must return JSON like `[{ "name": "Full Cream Milk 2L", "price": 34.99, 
 
 - Prices older than 120 days are shown with their date but can't win.
 - A store is ranked only if it has recent prices for at least 60% of the list.
-- A missing price is filled with the middle of what the other stores charge and marked "est."
-- Prices are always what the pack costs at the till. If a store only has another size, its total uses an estimate, and you can choose that pack instead. Meat and other goods sold by weight are the exception: they are worked out from the price per kilogram.
+- A missing price is filled with one from the middle of what the other stores charge and marked "est."
+- Prices are always what the pack costs at the till. If a store only has another size, its total uses an estimate, and you can choose that pack instead. Prices are only ever multiplied, never divided: two of an item cost twice the price, or one pack of double the size if that is less.
+- Meat sold by the kilogram is priced for whole kilograms and up.
+- A deal like "3 for R50" costs R50 once the list has 3. Extras are added at the normal price. Different items count together when the leaflet prints them in the same special.
+- When the list is at least halfway to a deal that would be used, a button offers to add the rest.
 - The usual size of each staple is set in `src/lib/catalog.ts` to one that several stores sell.
 - A listing far below others for the same size is moved down and flagged as possibly out of date.
 
