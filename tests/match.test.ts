@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { matchProducts } from "@/lib/match";
 import { parseSize } from "@/lib/size";
-import { parsePricey } from "@/lib/sources/pricey";
+import { parsePricey, searchPricey } from "@/lib/sources/pricey";
 import type { RawProduct, StoreId } from "@/lib/types";
 
 const p = (store: StoreId, name: string, price: number): RawProduct => ({
@@ -70,4 +70,13 @@ it("reads Pricey result cards and skips stores we do not cover", () => {
   expect([special.was, usual.was]).toEqual([294.99, undefined]);
   // Made-up sample products turn up in every search, without a real id.
   expect(parsePricey(card("Checkers", "Sunflower Oil 2L", "R 42,99", "cmmrb5pw9000bwvrjfchmrg8e"))).toEqual([]);
+});
+
+it("tells a Pricey page without real products from one whose layout changed", async () => {
+  const page = (path: string) => vi.stubGlobal("fetch", async () => new Response(`<a href="/product/${path}">New layout</a>`));
+  page("cmmrb5wdw00j6wvrjnwnynq3b");
+  expect(await searchPricey("washing powder")).toEqual([]);
+  page("bf708e38-fb12-48a8-a48a-7fd900775489");
+  await expect(searchPricey("milk")).rejects.toThrow("format changed");
+  vi.unstubAllGlobals();
 });

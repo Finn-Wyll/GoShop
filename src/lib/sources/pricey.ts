@@ -64,7 +64,7 @@ export async function searchPricey(query: string): Promise<RawProduct[]> {
   const res = await request(`${SEARCH}?${new URLSearchParams({ q: query })}`);
   const html = await res.text();
   const products = parsePricey(html);
-  // A page that reports results we cannot read means their markup changed.
-  if (!products.length && html.includes('href="/product/')) throw new Error("pricey.co.za page format changed");
+  // Real products on the page, but none we can read, means their markup changed.
+  if (!products.length && [...html.matchAll(/href="(\/product\/[^"]+)"/g)].some(([, path]) => REAL.test(path))) throw new Error("pricey.co.za page format changed");
   return products;
 }
