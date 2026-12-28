@@ -6,7 +6,7 @@ import path from "node:path";
  * computer that is a folder. A hosted copy has no lasting disk, so it uses a
  * private Vercel Blob store when one is connected.
  */
-const HOSTED = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+export const HOSTED = Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 const DIR = path.join(/* turbopackIgnore: true */ process.cwd(), ".goshop", "leaflets");
 const PREFIX = "leaflets/";
 const KEEP_DAYS = 45;

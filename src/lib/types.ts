@@ -96,6 +96,8 @@ export const SPAR_REGIONS = {
   WC: "Western Cape",
 } as const;
 export type SparRegion = keyof typeof SPAR_REGIONS;
+/** Where the family shops. */
+export const HOME_REGION: SparRegion = "KZN";
 export const isSparRegion = (v: unknown): v is SparRegion => typeof v === "string" && Object.hasOwn(SPAR_REGIONS, v);
 
 /** Which SPAR the shopper uses. `type` is SPAR, SUPERSPAR, KWIKSPAR or similar. */

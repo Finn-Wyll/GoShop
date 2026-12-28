@@ -26,6 +26,10 @@ describe("the family code", () => {
     expect(passes(visit("/api/leaflets?region=KZN&type=SPAR", job))).toBe(true);
     expect(visit("/api/prices?item=milk", job).status).toBe(401);
   });
+  it("leaves sent leaflets for the route to check, but not reads", () => {
+    expect(passes(proxy(new NextRequest("https://shop.example/api/leaflets", { method: "POST" })))).toBe(true);
+    expect(visit("/api/leaflets?region=KZN&type=SPAR").status).toBe(401);
+  });
   it("is open at home, but shut on Vercel when no code is set", () => {
     vi.stubEnv("GOSHOP_CODE", "");
     vi.stubEnv("VERCEL", "");

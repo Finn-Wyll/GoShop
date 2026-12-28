@@ -51,7 +51,14 @@ It runs on your own computer with `npm run build` and `npm start`, or on Vercel'
 On Vercel it needs a private Blob store connected to the project, to keep what was read, and two environment variables:
 
 - `GOSHOP_CODE`, in lower case: asked for once on each device, so the site stays in the family. A link ending in `/?code=your-code` enters it for you. Without it a Vercel copy lets nobody in.
-- `CRON_SECRET`: lets Vercel's daily job in, which reads new leaflets early each morning. `vercel.json` sets its time.
+- `CRON_SECRET`: lets Vercel's daily job in, a fallback described below. `vercel.json` sets its time.
+
+Reading leaflets is slow on Vercel, so a GitHub Action (`.github/workflows/leaflets.yml`) reads KwaZulu-Natal's at 03:17 South African time every day and sends the text to the app. Opening the app then only looks up what is saved. The Action proves who it is with the token GitHub signs for each run, so it needs no stored key. To run it by hand, open the repository's Actions tab, choose "Read leaflets" and press "Run workflow".
+
+- GitHub runs schedules from the default branch only, and pauses them in public repositories after 60 days without a commit. It emails you first, and one click turns it back on.
+- If the Action stops, Vercel's own daily job reads what is missing, only more slowly.
+- Other regions are still read when someone picks them, which can take several minutes when hosted.
+- If the app's address, the repository's name or the workflow's file name changes, update `GOSHOP_URL` in the workflow and `src/lib/github.ts`.
 
 Every push to `main` deploys.
 

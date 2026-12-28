@@ -1,6 +1,6 @@
 import { rands } from "../../format";
 import { parseSize } from "../../size";
-import type { LeafletStatus, RawProduct, SparChoice, StoreId, StoreSpecials } from "../../types";
+import { HOME_REGION, type LeafletStatus, type RawProduct, type SparChoice, type StoreId, type StoreSpecials } from "../../types";
 import { parseBoxedPage, type BoxedStore } from "./boxed";
 import { fetchBranch, type Leaflet } from "./catalogue";
 import { parsePage, type Deal, type Page } from "./deals";
@@ -15,7 +15,6 @@ const CHECK_EVERY = 6 * 3600_000;
 const RETRY_AFTER = 30_000;
 /** Read as well as SPAR's, for the one province whose branches we follow. */
 const BOXED: BoxedStore[] = ["checkers", "pnp"];
-const BOXED_REGION = "KZN";
 
 interface ReadPage extends Page {
   /** Whether it says it is for KwaZulu-Natal. */
@@ -123,7 +122,7 @@ const loadFound = async <T>(file: string) => {
 };
 const sparFile = (region: string) => `region-${region}`;
 const branchFile = (store: BoxedStore) => `branch-${store}`;
-const boxedFor = (region: string) => (region === BOXED_REGION ? BOXED : []);
+const boxedFor = (region: string) => (region === HOME_REGION ? BOXED : []);
 
 /** Specials read so far. Never waits for reading, so shelf prices are not held up. */
 export async function leafletProducts({ region, type }: SparChoice): Promise<RawProduct[]> {
@@ -195,12 +194,15 @@ async function readAll(leaflets: Leaflet[], job: Job) {
 /** Resolves once every page asked for so far has been read. */
 export const reading = () => queue;
 
-/** Says how far reading has got, and starts it when the leaflets have not been checked lately. */
-export async function leafletStatus({ region, type: wanted }: SparChoice): Promise<LeafletStatus> {
+/**
+ * Says how far reading has got, and starts it when the leaflets have not been
+ * checked lately. Without `read` it only reports what is saved.
+ */
+export async function leafletStatus({ region, type: wanted }: SparChoice, read = true): Promise<LeafletStatus> {
   const boxed = boxedFor(region);
   const [spar, ...branches] = await Promise.all([
-    upToDate(sparFile(region), () => fetchRegion(region)),
-    ...boxed.map((store) => upToDate(branchFile(store), () => fetchBranch(store, today()))),
+    read ? upToDate(sparFile(region), () => fetchRegion(region)) : loadFound<Leaflets[]>(sparFile(region)),
+    ...boxed.map((store) => (read ? upToDate(branchFile(store), () => fetchBranch(store, today())) : loadFound<Leaflet[]>(branchFile(store)))),
   ]);
   if (!spar && !branches.some((b) => b)) throw new Error("no site with leaflets could be reached");
 
@@ -212,9 +214,10 @@ export async function leafletStatus({ region, type: wanted }: SparChoice): Promi
   const leaflets = sources.flatMap((s) => s.leaflets ?? []);
 
   const key = leaflets.flatMap((l) => l.pictures.map((p) => p.file)).join();
-  let job = jobs.get(key);
-  if (!job || (!job.running && Date.now() - job.started > CHECK_EVERY)) {
-    const next: Job = { started: Date.now(), running: true, done: 0, total: leaflets.flatMap((l) => l.pictures).length, failed: {} };
+  const total = leaflets.flatMap((l) => l.pictures).length;
+  let job = read ? jobs.get(key) : { started: 0, running: false, done: total, total, failed: {} };
+  if (!job || (read && !job.running && Date.now() - job.started > CHECK_EVERY)) {
+    const next: Job = { started: Date.now(), running: true, done: 0, total, failed: {} };
     jobs.set(key, (job = next));
     queue = queue.then(() => readAll(leaflets, next)).catch((e) => console.warn(e)).finally(() => (next.running = false));
   }

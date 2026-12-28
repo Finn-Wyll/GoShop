@@ -1,0 +1,44 @@
+name: Read leaflets
+
+# Reads the week's specials here, where there is room to do it quickly, and
+# hands them to the hosted app. Pages read on an earlier day are skipped.
+on:
+  schedule:
+    - cron: "17 1 * * *" # 03:17 in South Africa
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/leaflets.yml
+      - scripts/read-leaflets.mts
+      - src/lib/sources/leaflet/**
+
+permissions:
+  contents: read
+  id-token: write # proves to the app who is calling, so there is no key to store
+
+concurrency: leaflets
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+      - uses: actions/cache@v5
+        with:
+          path: .goshop/leaflets
+          key: leaflets-${{ hashFiles('src/lib/sources/leaflet/read.ts') }}-${{ github.run_id }}
+          restore-keys: leaflets-${{ hashFiles('src/lib/sources/leaflet/read.ts') }}-
+      - run: npx tsx scripts/read-leaflets.mts
+        env:
+          GOSHOP_URL: https://goshop-eta.vercel.app

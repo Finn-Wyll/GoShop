@@ -13,6 +13,8 @@ export function proxy(request: NextRequest) {
   if (!code && !process.env.VERCEL) return NextResponse.next();
 
   const { nextUrl, cookies, headers } = request;
+  // The route checks these itself: they carry GitHub's signature, not the code.
+  if (nextUrl.pathname === "/api/leaflets" && request.method === "POST") return NextResponse.next();
   const cron = process.env.CRON_SECRET;
   if (cron && nextUrl.pathname === "/api/leaflets" && headers.get("authorization") === `Bearer ${cron}`) return NextResponse.next();
 
