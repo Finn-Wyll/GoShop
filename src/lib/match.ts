@@ -20,7 +20,8 @@ const SAME = 0.03;
 const NEAR = 0.15;
 /** Packs between these multiples of the wanted size are offered as another choice. */
 const OFFER_RANGE = [0.3, 2.6] as const;
-const NOT_THE_PRODUCT = /flavou?r|scented|x \d{2}\b/i;
+/** "Flavoured drink" is what a cooldrink is called, not a hint that it is something else. */
+const NOT_THE_PRODUCT = /flavou?r(?!ed (?:soft |sparkling )?drink)|scented|x \d{2}\b/i;
 const PER_STORE = 6;
 /** Deals and double packs sort last, so these many are kept as well. */
 const EXTRAS = 2;
@@ -55,10 +56,16 @@ function candidates(text: string, products: RawProduct[]): Candidate[] {
   if (!wanted.length) return [];
   return products.flatMap((product) => {
     if (NOT_THE_PRODUCT.test(product.name) && !NOT_THE_PRODUCT.test(text)) return [];
-    const has = words(stripSize(product.plainName ?? product.name));
-    if (!wanted.every((w) => has.includes(w))) return [];
-    const last = Math.max(...wanted.map((w) => has.lastIndexOf(w)));
-    return [{ product, trailing: has.length - 1 - last }];
+    // A leaflet prints "Appletiser or Grapetiser 1.25 L" under one price, so either one has to find it.
+    const trailing = [product.plainName ?? product.name, product.name.replace(/\([^)]*\)?|\bassorted\b/gi, "")].flatMap((name) => {
+      const has = words(stripSize(name));
+      if (!wanted.every((w) => has.includes(w))) return [];
+      // What a product comes in is not the product: "Beans in Tomato Sauce" is no sauce.
+      const inside = has.indexOf("in");
+      if (inside > 0 && wanted.every((w) => has.indexOf(w) > inside)) return [];
+      return [has.length - 1 - Math.max(...wanted.map((w) => has.lastIndexOf(w)))];
+    });
+    return trailing.length ? [{ product, trailing: Math.min(...trailing) }] : [];
   });
 }
 

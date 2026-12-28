@@ -123,6 +123,17 @@ describe("leaflet prices in a comparison", () => {
     const beans = dated({ name: "Koo Baked Beans in Tomato or Chilli Sauce 400g", price: 14.99 });
     expect(matchProducts("baked beans", [beans]).byStore.spar).toHaveLength(1);
   });
+  it("finds a special by any of the names it is printed under", () => {
+    const drink = dated({ name: "Appletiser or Grapetiser Sparkling Flavoured Drink 1.25 litre Assorted", price: 75, buy: 2 });
+    const buns = dated({ name: "SPAR Bakery Brown or White Hot Dog Rolls or Hamburger Buns 6s Assorted", price: 36, buy: 2 });
+    const beans = dated({ name: "Koo Baked Beans in Tomato or Chilli Sauce 400g", price: 15 });
+    const found = (text: string) => matchProducts(text, [drink, buns, beans]).byStore.spar.map((m) => m.product);
+    expect(found("appletiser 1.25l")).toEqual([drink]);
+    expect(found("grapetiser 1.25l")).toEqual([drink]);
+    expect(found("hot dog rolls")).toEqual([buns]);
+    expect(found("hamburger buns")).toEqual([buns]);
+    expect(found("chilli sauce")).toEqual([]);
+  });
   it("multiplies a price per kg, and never divides it", () => {
     const mince = dated({ name: "Bulk Lean Beef Mince", price: 119.99, perKg: true });
     const spar = (text: string) => matchProducts(text, [mince]).byStore.spar[0];
