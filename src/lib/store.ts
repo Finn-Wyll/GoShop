@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { itemKey, parseList } from "./parse";
+import { describe, itemKey, parseList } from "./parse";
 import { isSparRegion, type LeafletStatus, type ListItem, type PriceResult, type SparChoice, type SparRegion, type StoreId } from "./types";
 
 type ByStore<T> = Partial<Record<StoreId, T>>;
@@ -130,8 +130,9 @@ function toast(text: string, undo?: () => void) {
 }
 
 export const actions = {
-  /** Adds typed or pasted text. Items already listed gain quantity instead. Returns how many were read. */
-  add(input: string): number {
+  /** Adds typed or pasted text. Items already listed gain quantity instead. Returns how many were read.
+   *  With `tell`, a message says so and offers to undo it. */
+  add(input: string, tell = false): number {
     const parsed = parseList(input);
     let items = state.items;
     for (const { text, qty } of parsed) {
@@ -143,6 +144,13 @@ export const actions = {
     }
     if (parsed.length) set({ items });
     pump();
+    if (tell && parsed.length) {
+      toast(parsed.length === 1 ? `Added ${parsed[0].qty > 1 ? `${parsed[0].qty} ` : ""}${describe(parsed[0].text).name}` : `Added ${parsed.length} items`, () => {
+        const added = new Map<string, number>();
+        for (const { text, qty } of parsed) added.set(itemKey(text), (added.get(itemKey(text)) ?? 0) + qty);
+        set({ items: state.items.map((i) => ({ ...i, qty: i.qty - (added.get(itemKey(i.text)) ?? 0) })).filter((i) => i.qty > 0) });
+      });
+    }
     return parsed.length;
   },
   setQty(id: string, qty: number) {

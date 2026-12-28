@@ -81,7 +81,8 @@ The URL must return JSON like `[{ "name": "Full Cream Milk 2L", "price": 34.99, 
 - Meat sold by the kilogram is priced for whole kilograms and up.
 - A deal like "3 for R50" costs R50 once the list has 3. Extras are added at the normal price. Different items count together when the leaflet prints them in the same special.
 - When the list is at least halfway to a deal that would be used, a button offers to add the rest.
-- The usual size of each staple is set in `src/lib/catalog.ts` to one that several stores sell.
+- The 132 groceries in the search and aisles are in `src/lib/catalog.ts`, each with its aisle and usual size. Anything else can still be added by typing it; the stores are searched for those words.
+- `src/lib/search.ts` ranks what is typed: exact names first, then names that start with it, and it forgives one wrong letter.
 - A listing far below others for the same size is moved down and flagged as possibly out of date.
 
 The rules are in `src/lib/basket.ts` and `src/lib/match.ts`.
