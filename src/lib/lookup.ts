@@ -9,7 +9,7 @@ import { searchPricey } from "./sources/pricey";
 import type { Offer, Origin, PriceResult, RawProduct, SparChoice, StoreId } from "./types";
 import { STORE_IDS, STORES } from "./types";
 
-/** Keeps us from asking the same question twice in half a day. */
+/** Keeps us from asking the same question twice in half a day. Shared ("remote"), because a hosted copy forgets what it kept in memory. */
 const SHELF_LIFE = { stale: 300, revalidate: 6 * 3600, expire: 12 * 3600 };
 
 interface Fetched {
@@ -18,13 +18,13 @@ interface Fetched {
 }
 
 async function cachedPricey(query: string): Promise<Fetched> {
-  "use cache";
+  "use cache: remote";
   cacheLife(SHELF_LIFE);
   return { products: await searchPricey(query), at: new Date().toISOString() };
 }
 
 async function cachedFeed(store: StoreId, query: string): Promise<Fetched> {
-  "use cache";
+  "use cache: remote";
   cacheLife(SHELF_LIFE);
   return { products: await searchFeed(store, query), at: new Date().toISOString() };
 }
