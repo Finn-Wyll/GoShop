@@ -7,7 +7,7 @@ Type or paste a grocery list and see what it costs at Checkers, Pick n Pay, Wool
 
 Tap any price to choose a different matching product or enter the price you saw in the shop. The small leaflet icon beside a special opens the leaflet picture it was read from, with the item ringed. The list and your own prices are saved in the browser.
 
-GoShop is made for personal use in KwaZulu-Natal. It is free to run and needs no accounts or keys.
+GoShop is made for personal use in KwaZulu-Natal. It is free to run.
 
 ## Run It
 
@@ -35,7 +35,7 @@ The stores publish no price API. Checkers and Pick n Pay refused automated reque
 
 ### Leaflet Specials
 
-The app checks for new leaflets every six hours while it is in use. It starts in KwaZulu-Natal, and the region can be changed under the list. New pages are read in the background, a few seconds each, so the first run takes about a minute. The text is kept in `.goshop/` and each page is read only once.
+The app checks for new leaflets every six hours while it is in use. It starts in KwaZulu-Natal, and the region can be changed under the list. New pages are read in the background, a few seconds each, so the first run takes about a minute. The text is kept in `.goshop/`, or in Blob storage when hosted, and each page is read only once.
 
 - Text recognition runs locally with PaddleOCR models, so nothing is sent to a paid service.
 - A price that is unclear, or could belong to more than one product, is left out.
@@ -44,7 +44,16 @@ The app checks for new leaflets every six hours while it is in use. It starts in
 - SUPERSPAR's pictures for KwaZulu-Natal are too small to read, so choose SPAR there.
 - Woolworths has no weekly leaflet.
 
-The app writes to disk and reads pictures between requests, so run it on a computer with `npm run build` and `npm start`, not on a serverless host.
+## Hosting It
+
+It runs on your own computer with `npm run build` and `npm start`, or on Vercel's free Hobby plan, which is for personal use.
+
+On Vercel it needs a private Blob store connected to the project, to keep what was read, and two environment variables:
+
+- `GOSHOP_CODE`, in lower case: asked for once on each device, so the site stays in the family. A link ending in `/?code=your-code` enters it for you. Without it a Vercel copy lets nobody in.
+- `CRON_SECRET`: lets Vercel's daily job in, which reads new leaflets early each morning. `vercel.json` sets its time.
+
+Every push to `main` deploys.
 
 ### Adding a Feed
 

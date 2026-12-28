@@ -19,6 +19,7 @@ const condensed = localFont({
 export const metadata: Metadata = {
   title: "GoShop: Find the Cheapest Store for Your Grocery List",
   description: "Type your grocery list and see what it costs at Checkers, Pick n Pay, Woolworths and SPAR.",
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

@@ -23,6 +23,9 @@ const SURE = 0.6;
 /** Print this many times the usual height is a price or a headline. */
 const BIG = 1.7;
 
+/** Hands memory back after every run. Kept, it grows past what small servers have. */
+const LEAN = { enableCpuMemArena: false, enableMemPattern: false };
+
 async function open() {
   const [ort, { default: sharp }, dictionary] = await Promise.all([
     import("onnxruntime-node"),
@@ -30,7 +33,7 @@ async function open() {
     readFile(path.join(/* turbopackIgnore: true */ MODELS, "ppocr_keys_v1.txt"), "utf8"),
   ]);
   const [finder, reader] = await Promise.all(
-    ["ch_PP-OCRv4_det_infer.onnx", "ch_PP-OCRv4_rec_infer.onnx"].map((f) => ort.InferenceSession.create(path.join(/* turbopackIgnore: true */ MODELS, f))),
+    ["ch_PP-OCRv4_det_infer.onnx", "ch_PP-OCRv4_rec_infer.onnx"].map((f) => ort.InferenceSession.create(path.join(/* turbopackIgnore: true */ MODELS, f), LEAN)),
   );
   return { ort, sharp, finder, reader, letters: ["", ...dictionary.trimEnd().split(/\r?\n/), " "] };
 }

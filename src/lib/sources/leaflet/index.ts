@@ -1,5 +1,3 @@
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { rands } from "../../format";
 import { parseSize } from "../../size";
 import type { LeafletStatus, RawProduct, SparChoice, StoreId, StoreSpecials } from "../../types";
@@ -8,46 +6,16 @@ import { fetchBranch, type Leaflet } from "./catalogue";
 import { parsePage, type Deal, type Page } from "./deals";
 import { request } from "../http";
 import { readPage, type TextBox } from "./read";
+import { load, prune, save } from "./shelf";
 import { fetchRegion, pictureUrl, type Leaflets } from "./site";
 
-/**
- * Reading a page takes a few seconds, so what was read is kept on disk. A new
- * leaflet has new file names, which means a page never needs reading twice.
- */
-const DIR = path.join(/* turbopackIgnore: true */ process.cwd(), ".goshop", "leaflets");
 const CHECK_EVERY = 6 * 3600_000;
-const KEEP = 45 * 86_400_000;
 
 /** After a failed check, how long to leave a site alone. */
 const RETRY_AFTER = 30_000;
 /** Read as well as SPAR's, for the one province whose branches we follow. */
 const BOXED: BoxedStore[] = ["checkers", "pnp"];
 const BOXED_REGION = "KZN";
-
-const pageFile = (picture: string) => path.join(DIR, `${picture}.json`);
-
-async function load<T>(file: string): Promise<T | null> {
-  try {
-    return JSON.parse(await readFile(file, "utf8")) as T;
-  } catch {
-    return null;
-  }
-}
-
-/** Written beside and moved into place, so a lookup never sees half a file. */
-async function save(file: string, data: unknown) {
-  await mkdir(DIR, { recursive: true });
-  const part = `${file}.${process.pid}.part`;
-  await writeFile(part, JSON.stringify(data));
-  await rename(part, file);
-}
-
-async function prune() {
-  for (const name of await readdir(DIR)) {
-    const file = path.join(DIR, name);
-    if (Date.now() - (await stat(file)).mtimeMs > KEEP) await rm(file);
-  }
-}
 
 interface ReadPage extends Page {
   /** Whether it says it is for KwaZulu-Natal. */
@@ -58,7 +26,7 @@ const parsed = new Map<string, ReadPage>();
 async function savedPage(file: string, store: StoreId): Promise<ReadPage | null> {
   const known = parsed.get(file);
   if (known) return known;
-  const boxes = await load<TextBox[]>(pageFile(file));
+  const boxes = await load<TextBox[]>(file);
   if (!boxes) return null;
   const page = {
     ...(store === "spar" ? parsePage(boxes) : { deals: parseBoxedPage(boxes, store as BoxedStore), from: null, to: null }),
@@ -153,8 +121,8 @@ const loadFound = async <T>(file: string) => {
   const saved = await load<Partial<Saved<T>>>(file);
   return saved?.at && saved.found ? (saved as Saved<T>) : null;
 };
-const sparFile = (region: string) => path.join(DIR, `region-${region}.json`);
-const branchFile = (store: BoxedStore) => path.join(DIR, `branch-${store}.json`);
+const sparFile = (region: string) => `region-${region}`;
+const branchFile = (store: BoxedStore) => `branch-${store}`;
 const boxedFor = (region: string) => (region === BOXED_REGION ? BOXED : []);
 
 /** Specials read so far. Never waits for reading, so shelf prices are not held up. */
@@ -183,7 +151,7 @@ function upToDate<T>(file: string, fetchIt: () => Promise<T>): Promise<Saved<T> 
       await prune();
       return fresh;
     } catch (e) {
-      console.warn(`${path.basename(file, ".json")}: ${(e as Error).message}`);
+      console.warn(`${file}: ${(e as Error).message}`);
       return saved;
     }
   };
@@ -209,7 +177,7 @@ async function readAll(leaflets: Leaflet[], job: Job) {
     let left = pictures.length;
     for (const { file, url } of pictures) {
       try {
-        if (!(await savedPage(file, store))) await save(pageFile(file), await readPage(Buffer.from(await (await request(url)).arrayBuffer())));
+        if (!(await savedPage(file, store))) await save(file, await readPage(Buffer.from(await (await request(url)).arrayBuffer())));
       } catch (e) {
         job.failed[store] = (job.failed[store] ?? 0) + 1;
         console.warn(`Leaflet page ${file}: ${(e as Error).message}`);
@@ -223,6 +191,9 @@ async function readAll(leaflets: Leaflet[], job: Job) {
     job.done += left;
   }
 }
+
+/** Resolves once every page asked for so far has been read. */
+export const reading = () => queue;
 
 /** Says how far reading has got, and starts it when the leaflets have not been checked lately. */
 export async function leafletStatus({ region, type: wanted }: SparChoice): Promise<LeafletStatus> {
