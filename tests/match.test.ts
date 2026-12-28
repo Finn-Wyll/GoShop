@@ -20,14 +20,24 @@ describe("matchProducts", () => {
     expect(names(r, "checkers")).toEqual(["Albany Superior White Bread 700g", "Blue Ribbon White Bread 700g"]);
   });
 
-  it("scales a different pack size and says so", () => {
-    const [m] = matchProducts("cheddar cheese 400g", [p("woolworths", "Cheddar Cheese 240 g", 75)]).byStore.woolworths;
-    expect(m).toMatchObject({ price: 125, scaledFrom: "240 g" });
+  it("keeps the till price of a different pack, and says which size it is", () => {
+    const [m] = matchProducts("eggs 18 pack", [p("checkers", "Checkers Housebrand Large Eggs 30 Pack", 79.99)]).byStore.checkers;
+    expect(m).toMatchObject({ price: 79.99, otherSize: "30 pack" });
   });
 
-  it("prefers the exact size over a cheaper scaled one", () => {
+  it("takes eggs without a size to be the 30 pack", () => {
+    const [m] = matchProducts("eggs", [p("checkers", "Checkers Housebrand Large Eggs 30 Pack", 79.99)]).byStore.checkers;
+    expect(m).toMatchObject({ price: 79.99, otherSize: undefined });
+  });
+
+  it("compares a pack that is nearly the size wanted as it is", () => {
+    const [m] = matchProducts("chicken breast fillets", [p("woolworths", "Skinless Chicken Breast Fillets Avg 900 g", 125.54)]).byStore.woolworths;
+    expect(m).toMatchObject({ price: 125.54, otherSize: undefined });
+  });
+
+  it("prefers the exact size over a cheaper smaller one", () => {
     const r = matchProducts("tastic rice 2kg", [p("checkers", "Tastic Rice 1kg", 10), p("checkers", "Tastic Rice 2kg", 45)]);
-    expect(r.byStore.checkers[0]).toMatchObject({ price: 45, scaledFrom: undefined });
+    expect(r.byStore.checkers[0]).toMatchObject({ price: 45, otherSize: undefined });
   });
 
   it("drops packs too far from the wanted size", () => {

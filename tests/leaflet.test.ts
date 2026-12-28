@@ -127,10 +127,10 @@ describe("leaflet prices in a comparison", () => {
   });
   it("scales a price per kg to the pack on the list", () => {
     const mince = dated({ name: "Bulk Lean Beef Mince", price: 119.99, perKg: true });
-    expect(matchProducts("mince", [mince]).byStore.spar[0]).toMatchObject({ price: 60, scaledFrom: "1 kg" });
+    expect(matchProducts("mince", [mince]).byStore.spar[0]).toMatchObject({ price: 60, otherSize: undefined });
   });
   it("only counts a multi-buy when the list has enough of them", () => {
-    const offer = (id: string, price: number, buy?: number): Offer => ({ id, store: "spar", name: id, price, shelfPrice: price, origin: "leaflet", seen: "2026-12-28", sourceName: "", buy });
+    const offer = (id: string, price: number, buy?: number): Offer => ({ id, store: "spar", name: id, price, origin: "leaflet", seen: "2026-12-28", sourceName: "", buy });
     const offers = [offer("two", 15, 2), offer("one", 20)];
     expect(defaultOffer(offers, 1)?.id).toBe("one");
     expect(defaultOffer(offers, 2)?.id).toBe("two");

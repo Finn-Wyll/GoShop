@@ -67,7 +67,7 @@ export function Results({ shop, basket, pending, view, onView, headingRef }: {
       {basket.unpriced.length > 0 && pending === 0 && (
         <div className="mt-5 rounded-panel bg-panel p-4 sm:p-5">
           <h3 className="font-semibold">No Prices Found</h3>
-          <p className="text-ink-soft">These are left out of every total. Add a price you know, or try a simpler name.</p>
+          <p className="text-ink-soft">These are left out of every total. Add a price you know, choose another size, or try a simpler name.</p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {basket.unpriced.map((l) => (
               <li key={l.id}>
@@ -113,13 +113,12 @@ const label = (l: Line) => [l.name, l.size].filter(Boolean).join(", ");
 
 function origin(q: Quote): string {
   if (q.kind === "none") return "No price";
-  if (q.kind === "estimate") return "No price found, so this is an estimate";
+  if (q.kind === "estimate") return q.other ? `Estimate. Only found a ${q.other.otherSize}, ${rands(q.other.price)}` : "No price found, so this is an estimate";
   if (q.offer.origin === "yours") return "Your price";
-  const scaled = q.offer.scaledFrom ? ", scaled to the size you want" : "";
-  if (q.offer.origin === "published") return `Survey price, ${monthOf(q.offer.seen)}`;
+  const weighed = q.offer.perKg ? `, ${rands(q.offer.perKg)} per kg` : "";
   const special = q.offer.until ? `. Special until ${dayOf(q.offer.until)}` : q.offer.was ? `. On special, usually ${rands(q.offer.was)}` : "";
   // Leaflets spell out what a special leaves out, which the item's own sheet has room for.
-  return `${q.offer.name.replace(/\s*\([^)]*\)?/g, "")}${scaled}${special}`;
+  return `${q.offer.name.replace(/\s*\([^)]*\)?/g, "")}${weighed}${special}`;
 }
 
 function Slip({ store, basket, onOpen }: { store: StoreId; basket: Basket; onOpen: Open }) {
@@ -210,7 +209,7 @@ function ItemView({ basket, onOpen }: { basket: Basket; onOpen: Open }) {
 function Cell({ line, store, onOpen }: { line: Line; store: StoreId; onOpen: Open }) {
   const q = line.quotes[store];
   const best = line.cheapest.includes(store);
-  const foot = q.kind === "estimate" ? "No price" : q.kind === "price" && !q.recent ? monthOf(q.offer.seen) : best ? "Cheapest" : "";
+  const foot = q.kind === "estimate" ? (q.other ? "Other size" : "No price") : q.kind === "price" && q.offer.otherSize ? q.offer.otherSize : q.kind === "price" && !q.recent ? monthOf(q.offer.seen) : best ? "Cheapest" : "";
   return (
     <div data-best={best || undefined} className="relative grid min-w-0">
     <button

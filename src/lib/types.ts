@@ -33,7 +33,6 @@ export type Origin =
   | "pricey" // listed on pricey.co.za, just now
   | "leaflet" // read off a picture of a store's leaflet
   | "feed" // a feed configured with <STORE>_FEED_URL
-  | "published" // a dated price from a published survey
   | "yours"; // typed in by the shopper
 
 /** A product as a source describes it, before matching. */
@@ -45,6 +44,8 @@ export interface RawProduct {
   size?: Size;
   url?: string;
   origin: Origin;
+  /** The price is for a kilogram, weighed at the till. */
+  perKg?: boolean;
   /** The name without its alternatives: "Tomato or Chilli Sauce" is also "Tomato Sauce". */
   plainName?: string;
   /** How many you must buy to get this price each. */
@@ -64,11 +65,12 @@ export interface Offer {
   id: string;
   store: StoreId;
   name: string;
-  /** Price for the size that was asked for. Differs from shelfPrice when scaled. */
+  /** What this pack costs at the till. Never worked out from another size. */
   price: number;
-  shelfPrice: number;
-  /** Set when the pack is a different size and `price` was worked out from it. */
-  scaledFrom?: string;
+  /** The pack's size, when it is not the one asked for. Such a pack is only used if the shopper picks it. */
+  otherSize?: string;
+  /** For goods sold by weight: the price of a kilogram. `price` is for the weight on the list. */
+  perKg?: number;
   origin: Origin;
   /** ISO date the price was seen. */
   seen: string;

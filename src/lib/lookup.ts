@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { findCatalogItem, SURVEYS } from "./catalog";
+import { findCatalogItem } from "./catalog";
 import { matchProducts, type Match } from "./match";
 import { describe, itemKey } from "./parse";
 import { formatSize } from "./size";
@@ -29,19 +29,19 @@ async function cachedFeed(store: StoreId, query: string): Promise<Fetched> {
   return { products: await searchFeed(store, query), at: new Date().toISOString() };
 }
 
-const SOURCE_NAMES: Record<Exclude<Origin, "leaflet" | "published" | "yours">, string> = {
+const SOURCE_NAMES: Record<Exclude<Origin, "leaflet" | "yours">, string> = {
   pricey: "Pricey",
   feed: "Your feed",
 };
 
-function toOffer({ product, price, scaledFrom, suspect }: Match, at: string): Offer {
+function toOffer({ product, price, otherSize, suspect }: Match, at: string): Offer {
   return {
     id: product.id,
     store: product.store,
     name: product.name,
     price,
-    shelfPrice: product.price,
-    scaledFrom,
+    otherSize,
+    perKg: product.perKg ? product.price : undefined,
     origin: product.origin,
     seen: product.seen ?? at,
     sourceName: product.origin === "leaflet" ? `${STORES[product.store].name} leaflet` : SOURCE_NAMES[product.origin as keyof typeof SOURCE_NAMES],
@@ -50,31 +50,16 @@ function toOffer({ product, price, scaledFrom, suspect }: Match, at: string): Of
     suspect: suspect || undefined,
     buy: product.buy,
     until: product.until,
-    was: scaledFrom ? undefined : product.was,
+    was: product.was,
     leaflet: product.leaflet,
   };
 }
 
 /**
  * Best first: not suspect, then as matched. At SPAR a special in the right size
- * goes first, because what else we have for it is old or patchy.
+ * goes first, because what else we have for it is patchy.
  */
-const order = (o: Offer) => (o.suspect ? 2 : 0) + (o.store === "spar" && o.origin === "leaflet" && !o.scaledFrom ? 0 : 1);
-
-/** The newest survey price for a store. The catalogue lists surveys newest first. */
-function publishedOffers(text: string, store: StoreId): Offer[] {
-  const staple = findCatalogItem(text);
-  const newest = staple?.published?.find((p) => p.prices[store] !== undefined);
-  return (staple && newest ? [newest] : []).flatMap(({ survey, prices, note }) => {
-    const price = prices[store];
-    if (!staple || price === undefined) return [];
-    const { name, url, seen } = SURVEYS[survey];
-    return [{
-      id: `${survey}-${store}-${staple.id}`, store, name: staple.name, price, shelfPrice: price,
-      origin: "published" as const, seen, sourceName: name, sourceUrl: url, note,
-    }];
-  });
-}
+const order = (o: Offer) => (o.suspect ? 2 : 0) + (o.store === "spar" && o.origin === "leaflet" && !o.otherSize ? 0 : 1);
 
 const leafletFetch = async (spar?: SparChoice): Promise<Fetched> => ({ products: spar ? await leafletProducts(spar) : [], at: new Date().toISOString() });
 
@@ -101,7 +86,7 @@ export async function lookupPrices(text: string, spar?: SparChoice): Promise<Pri
       const found = byStore[store].map((m) => toOffer(m, seenAt.get(m.product.id)!));
       // Data you brought yourself beats what an aggregator says.
       const own = found.filter((o) => o.origin === "feed");
-      return [store, [...(own.length ? own : found), ...publishedOffers(text, store)].sort((a, b) => order(a) - order(b))];
+      return [store, (own.length ? own : found).sort((a, b) => order(a) - order(b))];
     }),
   ) as Record<StoreId, Offer[]>;
 

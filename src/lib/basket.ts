@@ -8,7 +8,8 @@ export const RANK_COVERAGE = 0.6;
 
 export type Quote =
   | { kind: "price"; offer: Offer; recent: boolean }
-  | { kind: "estimate"; price: number }
+  /** `other` is what the store does have, in a size that cannot be compared. */
+  | { kind: "estimate"; price: number; other?: Offer }
   | { kind: "none" };
 
 export interface Line {
@@ -73,14 +74,14 @@ function median(values: number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-/** The first offer this quantity qualifies for. A "buy 2" price is no use to someone buying one. */
-export const defaultOffer = (offers: Offer[], qty: number) => offers.find((o) => (o.buy ?? 1) <= qty);
+/** The first offer in the size wanted that this quantity qualifies for. A "buy 2" price is no use to someone buying one. */
+export const defaultOffer = (offers: Offer[], qty: number) => offers.find((o) => !o.otherSize && (o.buy ?? 1) <= qty);
 
 function currentOffer(item: PricedItem, store: StoreId): Offer | undefined {
   const own = item.own?.[store];
   if (own) {
     return {
-      id: `own-${store}`, store, name: item.name, price: own.price, shelfPrice: own.price,
+      id: `own-${store}`, store, name: item.name, price: own.price,
       origin: "yours", seen: own.seen, sourceName: "Price you entered",
     };
   }
@@ -93,17 +94,18 @@ function toLine(item: PricedItem, now: Date): Line {
     const offer = currentOffer(item, store);
     return offer ? [{ store, offer, recent: isRecent(offer.seen, now) }] : [];
   });
-  const recent = known.filter((k) => k.recent);
+  // A different pack someone picked is paid for in full, but says nothing about who is cheapest.
+  const recent = known.filter((k) => k.recent && !k.offer.otherSize);
   // Fill gaps with the middle of what other stores charge, so a missing price
   // neither helps nor hurts a store.
-  const basis = recent.length ? recent : known;
+  const basis = recent.length ? recent : known.filter((k) => !k.offer.otherSize);
   const fill = basis.length ? cents(median(basis.map((k) => k.offer.price))) : null;
 
   const quotes = Object.fromEntries(
     STORE_IDS.map((store): [StoreId, Quote] => {
       const hit = known.find((k) => k.store === store);
       if (hit) return [store, { kind: "price", offer: hit.offer, recent: hit.recent }];
-      return [store, fill === null ? { kind: "none" } : { kind: "estimate", price: fill }];
+      return [store, fill === null ? { kind: "none" } : { kind: "estimate", price: fill, other: item.result.offers[store].find((o) => o.otherSize) }];
     }),
   ) as Record<StoreId, Quote>;
 
@@ -138,7 +140,7 @@ function splitTrip(lines: Line[], ranking: StoreId[]): Split | null {
   const options = lines.map((line) => {
     const priced = ranking.flatMap((store) => {
       const q = line.quotes[store];
-      return q.kind === "price" && (q.recent || line.bestPrice === null) ? [{ store, price: q.offer.price }] : [];
+      return q.kind === "price" && (line.bestPrice === null || (q.recent && !q.offer.otherSize)) ? [{ store, price: q.offer.price }] : [];
     });
     const best = Math.min(...priced.map((p) => p.price));
     return { line, best, at: priced.filter((p) => p.price === best).map((p) => p.store) };

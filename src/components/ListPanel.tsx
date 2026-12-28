@@ -12,7 +12,7 @@ import { ItemIcon } from "./ItemIcon";
 import { SpecialsPicker } from "./SpecialsPicker";
 import { Appear, button } from "./ui";
 
-const POPULAR = ["milk-2l", "white-bread", "eggs-18", "rice", "maize-meal", "chicken-breast", "sunflower-oil", "toilet-paper", "white-sugar", "coffee", "cheddar", "butter"];
+const POPULAR = ["milk-2l", "white-bread", "eggs-30", "rice", "maize-meal", "pasta", "sunflower-oil", "toilet-paper", "baked-beans", "coffee", "cheddar", "butter"];
 const SAMPLE = "milk\nbread\neggs\nrice\npasta\nsunflower oil\nbaked beans\n2x tuna\ntoilet paper";
 
 export function ListPanel({ shop }: { shop: ShopState }) {
@@ -149,7 +149,7 @@ function status(lookup: Lookup | undefined, waiting: boolean, size: string | nul
     const recent = first.filter((o) => isRecent(o.seen, new Date()));
     const prices = (recent.length ? recent : first).map((o) => o.price);
     const label = lookup.result.size ?? "";
-    return prices.length ? [label, `from ${rands(Math.min(...prices))}`].filter(Boolean).join(", ") : "No prices found";
+    return prices.length ? [label, `from ${rands(Math.min(...prices))}`].filter(Boolean).join(", ") : STORE_IDS.some((s) => lookup.result.offers[s].length) ? `No ${label || "match"}, only other sizes` : "No prices found";
   }
   return waiting ? "Waiting…" : (size ?? "Any size");
 }

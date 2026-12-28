@@ -5,15 +5,19 @@ import { STORE_IDS } from "./types";
 
 export interface Match {
   product: RawProduct;
+  /** What it costs at the till. Only goods sold by weight are worked out for the size wanted. */
   price: number;
-  scaledFrom?: string;
+  /** The pack's own size, when it is too different to compare. */
+  otherSize?: string;
   /** Far below everything similar, so more likely an old listing than a bargain. */
   suspect: boolean;
 }
 
 const SAME = 0.03;
-/** Packs between these multiples of the wanted size can stand in, scaled by size. */
-const SCALE_RANGE = [0.45, 2.6] as const;
+/** Close enough to compare as it is: "Avg 900 g" beside 1 kg. */
+const NEAR = 0.15;
+/** Packs between these multiples of the wanted size are offered as another choice. */
+const OFFER_RANGE = [0.3, 2.6] as const;
 const NOT_THE_PRODUCT = /flavou?r|scented|x \d{2}\b/i;
 const PER_STORE = 6;
 /** Below this share of the usual price for the same size, a listing is suspect. */
@@ -84,16 +88,17 @@ export function matchProducts(text: string, products: RawProduct[]) {
       .filter((c) => c.product.store === store)
       .flatMap((c) => {
         const { product } = c;
-        if (!target) return [{ ...c, off: 0, price: product.price, scaledFrom: undefined as string | undefined }];
+        if (!target) return [{ ...c, off: 0, price: product.price, otherSize: undefined as string | undefined }];
         const ratio = sizeRatio(product.size, target);
-        if (ratio === undefined || ratio < SCALE_RANGE[0] || ratio > SCALE_RANGE[1]) return [];
-        if (Math.abs(ratio - 1) <= SAME) return [{ ...c, off: 0, price: product.price, scaledFrom: undefined }];
-        return [{ ...c, off: Math.abs(Math.log(ratio)), price: product.price / ratio, scaledFrom: formatSize(product.size!) }];
+        if (ratio === undefined || (!product.perKg && (ratio < OFFER_RANGE[0] || ratio > OFFER_RANGE[1]))) return [];
+        if (product.perKg) return [{ ...c, off: 0, price: product.price / ratio, otherSize: undefined }];
+        const apart = Math.abs(ratio - 1);
+        return [{ ...c, off: apart <= SAME ? 0 : Math.abs(Math.log(ratio)), price: product.price, otherSize: apart <= NEAR ? undefined : formatSize(product.size!) }];
       })
-      .map((c) => ({ ...c, suspect: c.price <= ceiling }))
-      .sort((a, b) => Number(a.suspect) - Number(b.suspect) || a.off - b.off || a.trailing - b.trailing || a.price - b.price)
+      .map((c) => ({ ...c, suspect: !c.otherSize && c.price <= ceiling }))
+      .sort((a, b) => Number(a.suspect) - Number(b.suspect) || Number(!!a.otherSize) - Number(!!b.otherSize) || a.off - b.off || a.trailing - b.trailing || a.price - b.price)
       .slice(0, PER_STORE)
-      .map(({ product, price, scaledFrom, suspect }) => ({ product, price: Math.round(price * 100) / 100, scaledFrom, suspect }));
+      .map(({ product, price, otherSize, suspect }) => ({ product, price: Math.round(price * 100) / 100, otherSize, suspect }));
   }
   return { target, byStore };
 }

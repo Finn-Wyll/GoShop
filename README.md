@@ -27,11 +27,10 @@ Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 | [Pricey](https://www.pricey.co.za) | Mostly Checkers, Pick n Pay and Woolworths | Read from its public search pages. There is no agreement or official API. Its listings carry no price date, but some show a usual price beside a special. |
 | SPAR's weekly leaflets | SPAR, by region | Pictures from [SPAR's site](https://www.spar.co.za/region-and-national-specials), read on your own machine. |
 | Checkers and Pick n Pay weekly leaflets | KwaZulu-Natal | Pictures from [My Catalogue](https://my-catalogue.co.za), read the same way. Its operator sells leaflet data, so keep this to light personal use. |
-| Published basket surveys | Staples at all four stores | Typed into `src/lib/catalog.ts` with the date each was collected. Add newer surveys there. |
 | Your own feed | Any store | Optional, see below. |
 | Prices the shopper enters | Any store | Stay in that browser. |
 
-The stores publish no price API. Checkers and Pick n Pay refused automated requests when this was built, and this app does not try to get around that. SPAR stores set their own prices and few are online, so outside the specials SPAR relies on surveys, a feed or prices you enter.
+The stores publish no price API. Checkers and Pick n Pay refused automated requests when this was built, and this app does not try to get around that. SPAR stores set their own prices and few are online, so outside the specials SPAR relies on a feed or prices you enter.
 
 ### Leaflet Specials
 
@@ -78,7 +77,8 @@ The URL must return JSON like `[{ "name": "Full Cream Milk 2L", "price": 34.99, 
 - Prices older than 120 days are shown with their date but can't win.
 - A store is ranked only if it has recent prices for at least 60% of the list.
 - A missing price is filled with the middle of what the other stores charge and marked "est."
-- Pack sizes are matched to the size on the list. If only another size is found, the price is scaled.
+- Prices are always what the pack costs at the till. If a store only has another size, its total uses an estimate, and you can choose that pack instead. Meat and other goods sold by weight are the exception: they are worked out from the price per kilogram.
+- The usual size of each staple is set in `src/lib/catalog.ts` to one that several stores sell.
 - A listing far below others for the same size is moved down and flagged as possibly out of date.
 
 The rules are in `src/lib/basket.ts` and `src/lib/match.ts`.

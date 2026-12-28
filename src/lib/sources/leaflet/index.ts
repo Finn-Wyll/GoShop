@@ -103,6 +103,7 @@ export function toProduct(deal: DatedDeal, i: number): RawProduct {
     plainName: plain(deal.name),
     price: Math.round((deal.price / deal.buy) * 100) / 100,
     size: deal.perKg ? { value: 1000, unit: "g" } : parseSize(deal.name),
+    perKg: deal.perKg || undefined,
     url: deal.image,
     leaflet: { image: deal.image, at: deal.at },
     origin: "leaflet",

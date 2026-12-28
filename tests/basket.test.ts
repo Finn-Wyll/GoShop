@@ -15,7 +15,7 @@ function item(prices: Partial<Record<StoreId, number | [number, string]>>, extra
       const v = prices[store];
       if (v === undefined) return [store, []];
       const [price, seen] = Array.isArray(v) ? v : [v, TODAY];
-      return [store, [{ id: `${id}-${store}`, store, name: id, price, shelfPrice: price, origin: "pricey", seen, sourceName: "" } satisfies Offer]];
+      return [store, [{ id: `${id}-${store}`, store, name: id, price, origin: "pricey", seen, sourceName: "" } satisfies Offer]];
     }),
   ) as unknown as Record<StoreId, Offer[]>;
   return { id, key: id, name: id, size: null, qty: 1, result: { key: id, name: id, size: null, offers, failed: [] }, ...extra };
@@ -64,6 +64,17 @@ describe("buildBasket", () => {
     expect(b.split?.total).toBe(25);
     expect(b.split?.stops.map((s) => [s.store, s.lines.length])).toEqual([["pnp", 3]]);
     expect(b.split!.stops.reduce((sum, s) => sum + s.total, 0)).toBe(25);
+  });
+
+  it("estimates where a store only has another size, and never counts that pack unasked", () => {
+    const tray = { ...item({ checkers: 80 }), id: "eggs" };
+    tray.result.offers.checkers[0].otherSize = "30 pack";
+    tray.result.offers.pnp = [{ ...tray.result.offers.checkers[0], id: "p", store: "pnp", price: 65, otherSize: undefined }];
+    const [line] = buildBasket([tray], NOW).lines;
+    expect(line.quotes.checkers).toMatchObject({ kind: "estimate", price: 65, other: { price: 80 } });
+    const picked = buildBasket([{ ...tray, picked: { checkers: tray.result.offers.checkers[0].id } }], NOW).lines[0];
+    expect(picked.quotes.checkers).toMatchObject({ kind: "price", offer: { price: 80 } });
+    expect(picked.cheapest).toEqual([]);
   });
 
   it("handles an empty list", () => expect(buildBasket([], NOW)).toMatchObject({ winner: null, split: null, lines: [] }));

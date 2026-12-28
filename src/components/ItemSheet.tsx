@@ -36,7 +36,8 @@ export function ItemSheet({ line, shop, store: initial, onClose }: { line: Line;
                     <input type="radio" name="offer" className="mt-1 size-5 shrink-0 accent-ink" checked={on} onChange={() => actions.pick(line.key, store, o.id)} />
                     <span className="min-w-0 flex-1">
                       <span className="block leading-snug break-words">{o.name}</span>
-                      {o.scaledFrom && <span className="block text-sm text-ink-soft">{rands(o.shelfPrice)} for {o.scaledFrom}, worked out for {line.size}</span>}
+                      {o.otherSize && <span className="block text-sm text-ink-soft">{o.otherSize}, not {line.size}. Choose it to count it at this price.</span>}
+                      {o.perKg && <span className="block text-sm text-ink-soft">{rands(o.perKg)} per kg, weighed at the till</span>}
                       {o.was && <span className="block text-sm font-semibold">On special, usually {rands(o.was)}</span>}
                       {o.until && <span className="block text-sm font-semibold">Special until {dayOf(o.until)}</span>}
                       {o.note && <span className="block text-sm text-ink-soft">{o.note}</span>}
@@ -52,7 +53,7 @@ export function ItemSheet({ line, shop, store: initial, onClose }: { line: Line;
                           <span className="sr-only">(opens in a new tab)</span>
                         </a>
                       )}
-                      , {o.origin === "published" ? "collected" : "checked"} {fullDate(o.seen)}
+                      , checked {fullDate(o.seen)}
                     </p>
                     <LeafletButton offer={o} className="-my-3 size-11 shrink-0 text-ink hover:bg-line" />
                   </div>

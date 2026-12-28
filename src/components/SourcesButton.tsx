@@ -3,8 +3,6 @@
 import { Info, Newspaper } from "@phosphor-icons/react";
 import { useState } from "react";
 import { RECENT_DAYS } from "@/lib/basket";
-import { SURVEYS } from "@/lib/catalog";
-import { fullDate } from "@/lib/format";
 import { Sheet } from "./Sheet";
 
 const link = "underline underline-offset-2 hover:text-ink-soft";
@@ -37,23 +35,13 @@ export function SourcesButton() {
             </section>
             <section>
               <h3 className="font-semibold">SPAR</h3>
-              <p>Anything not on special uses an older survey price or an estimate. Each SPAR sets its own prices, so tap one to enter what yours charges.</p>
+              <p>Only its specials can be read, so anything else is an estimate. Each SPAR sets its own prices, so tap one to enter what yours charges.</p>
             </section>
             <section>
               <h3 className="font-semibold">How a Store Wins</h3>
               <p>
-                A store needs a price from the last {RECENT_DAYS} days for most of your list. Older prices still show, but they can’t win. Where a store has no price, its total uses the middle of what the others charge, marked “est.”
+                A store needs a price from the last {RECENT_DAYS} days for most of your list. Older prices still show, but they can’t win. Where a store has no price for the size on your list, its total uses the middle of what the others charge, marked “est.”
               </p>
-            </section>
-            <section>
-              <h3 className="font-semibold">Published Surveys</h3>
-              <ul>
-                {Object.values(SURVEYS).map((s) => (
-                  <li key={s.url}>
-                    <a className={link} href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>, {fullDate(s.seen)}
-                  </li>
-                ))}
-              </ul>
             </section>
             <p className="text-sm text-ink-soft">GoShop is independent and is not run by any of these stores.</p>
           </div>
