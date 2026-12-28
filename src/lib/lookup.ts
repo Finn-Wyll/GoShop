@@ -4,8 +4,9 @@ import { matchProducts, type Match } from "./match";
 import { describe, itemKey } from "./parse";
 import { formatSize } from "./size";
 import { feedStores, searchFeed } from "./sources/feed";
+import { leafletProducts } from "./sources/leaflet";
 import { searchPricey } from "./sources/pricey";
-import type { Offer, Origin, PriceResult, RawProduct, StoreId } from "./types";
+import type { Offer, Origin, PriceResult, RawProduct, SparChoice, StoreId } from "./types";
 import { STORE_IDS, STORES } from "./types";
 
 /** Keeps us from asking the same question twice in half a day. */
@@ -28,13 +29,12 @@ async function cachedFeed(store: StoreId, query: string): Promise<Fetched> {
   return { products: await searchFeed(store, query), at: new Date().toISOString() };
 }
 
-const SOURCE_NAMES: Record<Exclude<Origin, "published" | "yours">, string> = {
+const SOURCE_NAMES: Record<Exclude<Origin, "leaflet" | "published" | "yours">, string> = {
   pricey: "Pricey",
   feed: "Your feed",
 };
 
 function toOffer({ product, price, scaledFrom, suspect }: Match, at: string): Offer {
-  const origin = product.origin as keyof typeof SOURCE_NAMES;
   return {
     id: product.id,
     store: product.store,
@@ -42,15 +42,24 @@ function toOffer({ product, price, scaledFrom, suspect }: Match, at: string): Of
     price,
     shelfPrice: product.price,
     scaledFrom,
-    origin,
-    seen: at,
-    sourceName: SOURCE_NAMES[origin],
+    origin: product.origin,
+    seen: product.seen ?? at,
+    sourceName: product.origin === "leaflet" ? `${STORES[product.store].name} leaflet` : SOURCE_NAMES[product.origin as keyof typeof SOURCE_NAMES],
     sourceUrl: product.url,
-    note: suspect ? "Far below similar products, so it may be an old listing." : undefined,
+    note: [product.note, suspect && "Far below similar products, so check it before you rely on it."].filter(Boolean).join(" ") || undefined,
+    suspect: suspect || undefined,
+    buy: product.buy,
+    until: product.until,
+    was: scaledFrom ? undefined : product.was,
+    leaflet: product.leaflet,
   };
 }
 
-const isSuspect = (o: Offer) => o.origin !== "published" && o.note !== undefined;
+/**
+ * Best first: not suspect, then as matched. At SPAR a special in the right size
+ * goes first, because what else we have for it is old or patchy.
+ */
+const order = (o: Offer) => (o.suspect ? 2 : 0) + (o.store === "spar" && o.origin === "leaflet" && !o.scaledFrom ? 0 : 1);
 
 /** The newest survey price for a store. The catalogue lists surveys newest first. */
 function publishedOffers(text: string, store: StoreId): Offer[] {
@@ -67,14 +76,17 @@ function publishedOffers(text: string, store: StoreId): Offer[] {
   });
 }
 
-export async function lookupPrices(text: string): Promise<PriceResult> {
+const leafletFetch = async (spar?: SparChoice): Promise<Fetched> => ({ products: spar ? await leafletProducts(spar) : [], at: new Date().toISOString() });
+
+export async function lookupPrices(text: string, spar?: SparChoice): Promise<PriceResult> {
   const staple = findCatalogItem(text);
   const query = staple?.search ?? staple?.name ?? text;
   const feeds = feedStores();
 
-  const names = ["Pricey", ...feeds.map((s) => `${STORES[s].name} feed`)];
+  const names = ["Pricey", "Leaflets", ...feeds.map((s) => `${STORES[s].name} feed`)];
   const settled = await Promise.allSettled([
     cachedPricey(query),
+    leafletFetch(spar),
     ...feeds.map((s) => cachedFeed(s, query)),
   ]);
   const failed = names.filter((_, i) => settled[i].status === "rejected");
@@ -89,7 +101,7 @@ export async function lookupPrices(text: string): Promise<PriceResult> {
       const found = byStore[store].map((m) => toOffer(m, seenAt.get(m.product.id)!));
       // Data you brought yourself beats what an aggregator says.
       const own = found.filter((o) => o.origin === "feed");
-      return [store, [...(own.length ? own : found), ...publishedOffers(text, store)].sort((a, b) => Number(isSuspect(a)) - Number(isSuspect(b)))];
+      return [store, [...(own.length ? own : found), ...publishedOffers(text, store)].sort((a, b) => order(a) - order(b))];
     }),
   ) as Record<StoreId, Offer[]>;
 

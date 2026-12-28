@@ -4,12 +4,13 @@ import { Copy } from "@phosphor-icons/react";
 import { animate, stagger } from "animejs";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { quotePrice, type Basket, type Line, type Quote, type Split } from "@/lib/basket";
-import { monthOf, plural, rands } from "@/lib/format";
+import { dayOf, monthOf, plural, rands } from "@/lib/format";
 import { reducedMotion, settle } from "@/lib/motion";
 import { actions, needsRetry, type ShopState } from "@/lib/store";
 import { STORE_IDS, STORES, type StoreId } from "@/lib/types";
 import { ItemIcon } from "./ItemIcon";
 import { ItemSheet } from "./ItemSheet";
+import { LeafletButton } from "./LeafletButton";
 import { Price } from "./Price";
 import { Rail } from "./Rail";
 import { button, Segmented } from "./ui";
@@ -115,7 +116,10 @@ function origin(q: Quote): string {
   if (q.kind === "estimate") return "No price found, so this is an estimate";
   if (q.offer.origin === "yours") return "Your price";
   const scaled = q.offer.scaledFrom ? ", scaled to the size you want" : "";
-  return q.offer.origin === "published" ? `Survey price, ${monthOf(q.offer.seen)}` : `${q.offer.name}${scaled}`;
+  if (q.offer.origin === "published") return `Survey price, ${monthOf(q.offer.seen)}`;
+  const special = q.offer.until ? `. Special until ${dayOf(q.offer.until)}` : q.offer.was ? `. On special, usually ${rands(q.offer.was)}` : "";
+  // Leaflets spell out what a special leaves out, which the item's own sheet has room for.
+  return `${q.offer.name.replace(/\s*\([^)]*\)?/g, "")}${scaled}${special}`;
 }
 
 function Slip({ store, basket, onOpen }: { store: StoreId; basket: Basket; onOpen: Open }) {
@@ -141,9 +145,10 @@ function Slip({ store, basket, onOpen }: { store: StoreId; basket: Basket; onOpe
         {basket.lines.map((l) => {
           const q = l.quotes[store];
           const soft = q.kind !== "price" || !q.recent;
+          const leaflet = q.kind === "price" && q.offer.leaflet ? q.offer : null;
           return (
-            <li key={l.id}>
-              <button type="button" onClick={() => onOpen(l.id, store)} className="press flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left hover:bg-sunk">
+            <li key={l.id} className="relative">
+              <button type="button" onClick={() => onOpen(l.id, store)} className={`press flex w-full items-start gap-3 rounded-xl px-2 py-2 text-left hover:bg-sunk ${leaflet ? "min-h-18" : ""}`}>
                 <span className="figures w-7 shrink-0 text-ink-soft">{l.qty} ×</span>
                 <span className="min-w-0 flex-1">
                   <span className="block leading-tight break-words">{label(l)}</span>
@@ -154,6 +159,7 @@ function Slip({ store, basket, onOpen }: { store: StoreId; basket: Basket; onOpe
                   {q.kind === "estimate" && <span className="font-sans text-sm font-normal"> est.</span>}
                 </span>
               </button>
+              {leaflet && <LeafletButton offer={leaflet} className="absolute right-0 bottom-0.5 h-8 w-11 text-ink-soft hover:text-ink" />}
             </li>
           );
         })}
@@ -206,14 +212,17 @@ function Cell({ line, store, onOpen }: { line: Line; store: StoreId; onOpen: Ope
   const best = line.cheapest.includes(store);
   const foot = q.kind === "estimate" ? "No price" : q.kind === "price" && !q.recent ? monthOf(q.offer.seen) : best ? "Cheapest" : "";
   return (
+    <div data-best={best || undefined} className="relative grid min-w-0">
     <button
-      type="button" onClick={() => onOpen(line.id, store)} data-best={best || undefined}
+      type="button" onClick={() => onOpen(line.id, store)}
       className={`press flex min-h-18 min-w-0 flex-col items-start rounded-ticket px-2 py-1.5 text-left sm:px-3 ${best ? "bg-ticket text-on-ticket hover:brightness-95" : "bg-sunk hover:bg-line"}`}
     >
       <span translate="no" className="w-full truncate text-xs font-semibold sm:text-sm">{SHORT[store]}</span>
       <span className={`display figures text-xl sm:text-2xl ${q.kind === "price" && q.recent ? "" : "text-ink-soft"}`}>{q.kind === "price" ? rands(q.offer.price) : "?"}</span>
       <span className={`mt-auto text-xs ${best ? "font-bold" : "text-ink-soft"}`}>{foot}</span>
     </button>
+      {q.kind === "price" && <LeafletButton offer={q.offer} className={`absolute top-0 right-0 h-7 w-8 ${best ? "text-on-ticket" : "text-ink-soft hover:text-ink"}`} />}
+    </div>
   );
 }
 

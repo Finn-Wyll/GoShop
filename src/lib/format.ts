@@ -17,3 +17,6 @@ const month = new Intl.DateTimeFormat("en-ZA", { month: "short", year: "numeric"
 export const fullDate = (iso: string) => day.format(new Date(iso));
 export const monthOf = (iso: string) => month.format(new Date(iso));
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const short = new Intl.DateTimeFormat("en-ZA", { day: "numeric", month: "short", timeZone: "UTC" });
+/** "3 Jan", from an ISO date without a time. */
+export const dayOf = (date: string) => short.format(new Date(`${date}T00:00:00Z`)).replace(/^0/, "");

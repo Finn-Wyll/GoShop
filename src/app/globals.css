@@ -196,6 +196,9 @@ dialog.sheet::backdrop {
     margin: auto;
     width: min(33rem, calc(100% - 2rem));
   }
+  dialog.sheet-wide {
+    width: min(56rem, calc(100% - 2rem));
+  }
 }
 
 /* A till slip: square corners on top, torn along the bottom. */
@@ -205,4 +208,14 @@ dialog.sheet::backdrop {
   mask:
     linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
     conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / calc(2 * var(--tooth)) var(--tooth) repeat-x;
+}
+
+/* Rings the item a price was read from. Two tones, so it shows on any leaflet. */
+.leaflet-frame {
+  position: absolute;
+  border-radius: var(--radius-ticket);
+  outline: 3px solid #14201a;
+  outline-offset: 6px;
+  box-shadow: 0 0 0 6px #fafcfb;
+  pointer-events: none;
 }

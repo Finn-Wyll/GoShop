@@ -58,6 +58,8 @@ export function Shop() {
     return () => seen.disconnect();
   }, []);
 
+  useEffect(() => void actions.followLeaflets(), []);
+
   const count = shop.items.length;
   const winner = pending ? null : basket.winner;
 

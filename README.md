@@ -5,7 +5,9 @@ Type or paste a grocery list and see what it costs at Checkers, Pick n Pay, Wool
 - **One Store** totals the whole list at each store and marks the cheapest.
 - **Per Item** shows the cheapest store for each item, and what a trip split across stores would cost.
 
-Tap any price to choose a different matching product or enter the price you saw in the shop. The list and your own prices are saved in the browser.
+Tap any price to choose a different matching product or enter the price you saw in the shop. The small leaflet icon beside a special opens the leaflet picture it was read from, with the item ringed. The list and your own prices are saved in the browser.
+
+GoShop is made for personal use in KwaZulu-Natal. It is free to run and needs no accounts or keys.
 
 ## Run It
 
@@ -22,12 +24,27 @@ Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
 | Source | Covers | Notes |
 | --- | --- | --- |
-| [Pricey](https://www.pricey.co.za) | Mostly Checkers, Pick n Pay and Woolworths | Read from its public search pages. There is no agreement or official API, so contact Pricey before launching this publicly. Its listings carry no price date. |
+| [Pricey](https://www.pricey.co.za) | Mostly Checkers, Pick n Pay and Woolworths | Read from its public search pages. There is no agreement or official API. Its listings carry no price date, but some show a usual price beside a special. |
+| SPAR's weekly leaflets | SPAR, by region | Pictures from [SPAR's site](https://www.spar.co.za/region-and-national-specials), read on your own machine. |
+| Checkers and Pick n Pay weekly leaflets | KwaZulu-Natal | Pictures from [My Catalogue](https://my-catalogue.co.za), read the same way. Its operator sells leaflet data, so keep this to light personal use. |
 | Published basket surveys | Staples at all four stores | Typed into `src/lib/catalog.ts` with the date each was collected. Add newer surveys there. |
 | Your own feed | Any store | Optional, see below. |
 | Prices the shopper enters | Any store | Stay in that browser. |
 
-The stores publish no price API. Checkers and Pick n Pay refused automated requests when this was built, and this app does not try to get around that. SPAR stores set their own prices and few are online, so SPAR usually needs a feed or prices you enter before it can be ranked.
+The stores publish no price API. Checkers and Pick n Pay refused automated requests when this was built, and this app does not try to get around that. SPAR stores set their own prices and few are online, so outside the specials SPAR relies on surveys, a feed or prices you enter.
+
+### Leaflet Specials
+
+The app checks for new leaflets every six hours while it is in use. It starts in KwaZulu-Natal, and the region can be changed under the list. New pages are read in the background, a few seconds each, so the first run takes about a minute. The text is kept in `.goshop/` and each page is read only once.
+
+- Text recognition runs locally with PaddleOCR models, so nothing is sent to a paid service.
+- A price that is unclear, or could belong to more than one product, is left out.
+- "Buy 3 for R50" counts only when the list has enough of the item.
+- Many specials need a SPAR Rewards, Smart Shopper or Xtra Savings card. Those are marked.
+- SUPERSPAR's pictures for KwaZulu-Natal are too small to read, so choose SPAR there.
+- Woolworths has no weekly leaflet.
+
+The app writes to disk and reads pictures between requests, so run it on a computer with `npm run build` and `npm start`, not on a serverless host.
 
 ### Adding a Feed
 

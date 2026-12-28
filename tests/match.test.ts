@@ -61,9 +61,13 @@ describe("matchProducts", () => {
 });
 
 it("reads Pricey result cards and skips stores we do not cover", () => {
-  const card = (store: string, name: string, price: string) =>
-    `<p class="font-mono text-[11px] uppercase tracking-widest mb-0.5">${store}<span>✓ Verified</span></p><a class="g" href="/product/ab-1"><h3 class="x">${name}</h3></a><p class="t">${price}</p>`;
+  const card = (store: string, name: string, price: string, id = "bf708e38-fb12-48a8-a48a-7fd900775489", was = "") =>
+    `<p class="font-mono text-[11px] uppercase tracking-widest mb-0.5">${store}<span>✓ Verified</span></p><a class="g" href="/product/${id}"><h3 class="x">${name}</h3></a><p class="t">${price}</p>${was && `<p class="line-through mt-0.5">${was}</p>`}`;
   expect(parsePricey(card("Checkers", "Salt &amp; Vinegar 120g", "R 1 012,99") + card("Shoprite", "Milk 1L", "R 9,99"))).toEqual([
-    expect.objectContaining({ store: "checkers", name: "Salt & Vinegar 120g", price: 1012.99, size: { value: 120, unit: "g" }, id: "pricey-ab-1" }),
+    expect.objectContaining({ store: "checkers", name: "Salt & Vinegar 120g", price: 1012.99, size: { value: 120, unit: "g" }, id: "pricey-bf708e38-fb12-48a8-a48a-7fd900775489" }),
   ]);
+  const [special, usual] = parsePricey(card("Woolworths", "Olive Oil 1L", "R 269,99", undefined, "R 294,99") + card("Checkers", "Milk 1L", "R 19,99"));
+  expect([special.was, usual.was]).toEqual([294.99, undefined]);
+  // Made-up sample products turn up in every search, without a real id.
+  expect(parsePricey(card("Checkers", "Sunflower Oil 2L", "R 42,99", "cmmrb5pw9000bwvrjfchmrg8e"))).toEqual([]);
 });

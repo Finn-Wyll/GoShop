@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { itemKey, parseList } from "./parse";
-import type { ListItem, PriceResult, StoreId } from "./types";
+import { isSparRegion, type LeafletStatus, type ListItem, type PriceResult, type SparChoice, type SparRegion, type StoreId } from "./types";
 
 type ByStore<T> = Partial<Record<StoreId, T>>;
 export type Lookup = { status: "loading" } | { status: "error" } | { status: "done"; result: PriceResult };
@@ -16,6 +16,9 @@ export interface ShopState {
   lookups: Record<string, Lookup>;
   /** True once Compare was pressed. New items then get priced on their own. */
   comparing: boolean;
+  /** The shopper's region and kind of SPAR, for the weekly specials. */
+  spar: SparChoice | null;
+  leaflets: LeafletStatus | "loading" | "error" | null;
   toast: { id: number; text: string; undo?: () => void } | null;
 }
 
@@ -23,7 +26,9 @@ export const needsRetry = (l: Lookup) => l.status === "error" || (l.status === "
 
 const STORAGE_KEY = "goshop";
 const AT_ONCE = 3;
-const EMPTY: ShopState = { items: [], own: {}, picked: {}, lookups: {}, comparing: false, toast: null };
+/** The app is made for shoppers in KwaZulu-Natal, so it starts there. */
+const HOME: SparChoice = { region: "KZN", type: "SPAR" };
+const EMPTY: ShopState = { items: [], own: {}, picked: {}, lookups: {}, comparing: false, spar: HOME, leaflets: null, toast: null };
 
 let state = EMPTY;
 let loaded = false;
@@ -34,7 +39,7 @@ function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
     if (Array.isArray(saved?.items)) {
-      state = { ...EMPTY, items: saved.items, own: saved.own ?? {}, picked: saved.picked ?? {} };
+      state = { ...EMPTY, items: saved.items, own: saved.own ?? {}, picked: saved.picked ?? {}, spar: saved.spar === null || isSparRegion(saved.spar?.region) ? saved.spar : HOME };
     }
   } catch {
     // Unreadable or blocked storage: start with an empty list.
@@ -44,8 +49,8 @@ function load() {
 function set(patch: Partial<ShopState>) {
   state = { ...state, ...patch };
   try {
-    const { items, own, picked } = state;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ items, own, picked }));
+    const { items, own, picked, spar } = state;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ items, own, picked, spar }));
   } catch {
     // Storage full or blocked: the list still works until the tab closes.
   }
@@ -66,6 +71,42 @@ export function useShop(): ShopState {
   );
 }
 
+function lookup(text: string): Promise<Lookup> {
+  return fetch(`/api/prices?${new URLSearchParams({ item: text, ...state.spar })}`)
+    .then(async (res): Promise<Lookup> => (res.ok ? { status: "done", result: await res.json() } : { status: "error" }))
+    .catch((): Lookup => ({ status: "error" }));
+}
+
+/** Prices finished items again in place, for when the specials have changed. */
+async function refresh() {
+  const spar = state.spar;
+  for (const { text } of state.items) {
+    const key = itemKey(text);
+    if (state.lookups[key]?.status !== "done") continue;
+    const found = await lookup(text);
+    if (state.spar !== spar) return;
+    if (found.status === "done" && state.lookups[key]) set({ lookups: { ...state.lookups, [key]: found } });
+  }
+}
+
+const POLL_MS = 2500;
+/** Follows the server while it reads the leaflets, then brings their prices in. */
+async function followLeaflets() {
+  const spar = state.spar;
+  if (!spar) return;
+  set({ leaflets: "loading" });
+  while (state.spar === spar) {
+    const status = await fetch(`/api/leaflets?${new URLSearchParams({ ...spar })}`)
+      .then(async (res): Promise<LeafletStatus | "error"> => (res.ok ? await res.json() : "error"))
+      .catch(() => "error" as const);
+    if (state.spar !== spar) return;
+    set({ leaflets: status });
+    if (status === "error" || !status.reading) break;
+    await new Promise((done) => setTimeout(done, POLL_MS));
+  }
+  if (state.spar === spar) await refresh();
+}
+
 /** Starts lookups for items without prices, a few at a time. */
 function pump() {
   if (!state.comparing) return;
@@ -76,13 +117,10 @@ function pump() {
     if (state.lookups[key]) continue;
     busy++;
     set({ lookups: { ...state.lookups, [key]: { status: "loading" } } });
-    void fetch(`/api/prices?${new URLSearchParams({ item: text })}`)
-      .then(async (res): Promise<Lookup> => (res.ok ? { status: "done", result: await res.json() } : { status: "error" }))
-      .catch((): Lookup => ({ status: "error" }))
-      .then((lookup) => {
-        set({ lookups: { ...state.lookups, [key]: lookup } });
-        pump();
-      });
+    void lookup(text).then((found) => {
+      set({ lookups: { ...state.lookups, [key]: found } });
+      pump();
+    });
   }
 }
 
@@ -134,6 +172,12 @@ export const actions = {
     set({ comparing: true, lookups });
     pump();
   },
+  setSpar(region: SparRegion | null, type = "SPAR") {
+    set({ spar: region && { region, type }, leaflets: null });
+    if (region) void followLeaflets();
+    else void refresh();
+  },
+  followLeaflets,
   pick(key: string, store: StoreId, offerId: string) {
     const own = { ...state.own[key] };
     delete own[store];

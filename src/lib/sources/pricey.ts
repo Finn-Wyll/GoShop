@@ -30,12 +30,20 @@ const decode = (s: string) =>
     .replace(/&amp;/g, "&")
     .trim();
 
+/** Every real product has a UUID. The few that don't are samples, the same made-up prices on every search. */
+const REAL = /\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/;
+const rand = (amount: string) => parseFloat(amount.replace(/[\s\u00a0]/g, "").replace(",", "."));
+
 export function parsePricey(html: string): RawProduct[] {
   const body = html.replace(/<script[\s\S]*?<\/script>/g, "");
-  return [...body.matchAll(CARD)].flatMap(([, storeName, path, name, , amount]) => {
+  return [...body.matchAll(CARD)].flatMap((card) => {
+    const [all, storeName, path, name, , amount] = card;
     const store = STORE_NAMES[decode(storeName)];
-    const price = parseFloat(amount.replace(/[\s\u00a0]/g, "").replace(",", "."));
-    if (!store || !(price > 0)) return [];
+    const price = rand(amount);
+    if (!store || !(price > 0) || !REAL.test(path)) return [];
+    // A special shows the usual price straight after, struck through.
+    const next = /^<\/p><p class="[^"]*line-through[^"]*">R[\s\u00a0]?([\d\s\u00a0]+[.,]\d\d)</.exec(body.slice(card.index + all.length - 1, card.index + all.length + 300));
+    const was = next ? rand(next[1]) : 0;
     const title = decode(name);
     return [
       {
@@ -43,6 +51,7 @@ export function parsePricey(html: string): RawProduct[] {
         store,
         name: title,
         price,
+        was: was > price ? was : undefined,
         size: parseSize(title),
         url: `https://www.pricey.co.za${path}`,
         origin: "pricey" as const,

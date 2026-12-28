@@ -73,6 +73,9 @@ function median(values: number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
+/** The first offer this quantity qualifies for. A "buy 2" price is no use to someone buying one. */
+export const defaultOffer = (offers: Offer[], qty: number) => offers.find((o) => (o.buy ?? 1) <= qty);
+
 function currentOffer(item: PricedItem, store: StoreId): Offer | undefined {
   const own = item.own?.[store];
   if (own) {
@@ -82,7 +85,7 @@ function currentOffer(item: PricedItem, store: StoreId): Offer | undefined {
     };
   }
   const offers = item.result.offers[store];
-  return offers.find((o) => o.id === item.picked?.[store]) ?? offers[0];
+  return offers.find((o) => o.id === item.picked?.[store]) ?? defaultOffer(offers, item.qty);
 }
 
 function toLine(item: PricedItem, now: Date): Line {

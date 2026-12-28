@@ -3,9 +3,10 @@
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { useRef, useState, type FormEvent } from "react";
 import { quotePrice, type Line } from "@/lib/basket";
-import { fullDate, rands } from "@/lib/format";
+import { dayOf, fullDate, rands } from "@/lib/format";
 import { actions, type ShopState } from "@/lib/store";
 import { STORE_IDS, STORES, type StoreId } from "@/lib/types";
+import { LeafletButton } from "./LeafletButton";
 import { Sheet } from "./Sheet";
 import { button, Segmented } from "./ui";
 
@@ -36,18 +37,25 @@ export function ItemSheet({ line, shop, store: initial, onClose }: { line: Line;
                     <span className="min-w-0 flex-1">
                       <span className="block leading-snug break-words">{o.name}</span>
                       {o.scaledFrom && <span className="block text-sm text-ink-soft">{rands(o.shelfPrice)} for {o.scaledFrom}, worked out for {line.size}</span>}
+                      {o.was && <span className="block text-sm font-semibold">On special, usually {rands(o.was)}</span>}
+                      {o.until && <span className="block text-sm font-semibold">Special until {dayOf(o.until)}</span>}
                       {o.note && <span className="block text-sm text-ink-soft">{o.note}</span>}
                     </span>
                     <strong className="display figures pt-0.5 text-2xl">{rands(o.price)}</strong>
                   </label>
-                  <p className="pr-3 pb-3 pl-11 text-sm text-ink-soft">
-                    <a href={o.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-ink">
-                      {o.sourceName}
-                      <ArrowSquareOut size={14} aria-hidden="true" />
-                      <span className="sr-only">(opens in a new tab)</span>
-                    </a>
-                    , {o.origin === "published" ? "collected" : "checked"} {fullDate(o.seen)}
-                  </p>
+                  <div className="flex items-center gap-1 pr-3 pb-3 pl-11 text-sm text-ink-soft">
+                    <p>
+                      {o.leaflet ? o.sourceName : (
+                        <a href={o.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-ink">
+                          {o.sourceName}
+                          <ArrowSquareOut size={14} aria-hidden="true" />
+                          <span className="sr-only">(opens in a new tab)</span>
+                        </a>
+                      )}
+                      , {o.origin === "published" ? "collected" : "checked"} {fullDate(o.seen)}
+                    </p>
+                    <LeafletButton offer={o} className="-my-3 size-11 shrink-0 text-ink hover:bg-line" />
+                  </div>
                 </div>
               );
             })}

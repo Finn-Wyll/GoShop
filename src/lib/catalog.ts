@@ -57,7 +57,7 @@ export const CATALOG: CatalogItem[] = [
   {
     id: "milk-2l", name: "Full Cream Milk", size: "2 L",
     aliases: ["milk", "full cream milk", "fresh milk", "2l milk"],
-    must: [/milk/i, /full cream|jersey/i], not: /long life|uht|powder|flavour|butter|condensed|chocolate|yoghurt/i,
+    must: [/milk/i, /full cream|jersey|fresh or ultra/i], not: /long life|uht|powder|flavour|butter|condensed|chocolate|yoghurt/i,
     published: [
       { survey: "facts2026", prices: { checkers: 37.99, pnp: 34.99, woolworths: 38.99 } },
       { survey: "businesstech2025", prices: all(32.99, 29.99, 34.99, 38.99) },

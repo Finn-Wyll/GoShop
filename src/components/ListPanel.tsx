@@ -2,13 +2,14 @@
 
 import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { isRecent } from "@/lib/basket";
+import { defaultOffer, isRecent } from "@/lib/basket";
 import { CATALOG, words } from "@/lib/catalog";
 import { plural, rands } from "@/lib/format";
 import { describe, itemKey } from "@/lib/parse";
 import { actions, type Lookup, type ShopState } from "@/lib/store";
 import { STORE_IDS } from "@/lib/types";
 import { ItemIcon } from "./ItemIcon";
+import { SpecialsPicker } from "./SpecialsPicker";
 import { Appear, button } from "./ui";
 
 const POPULAR = ["milk-2l", "white-bread", "eggs-18", "rice", "maize-meal", "chicken-breast", "sunflower-oil", "toilet-paper", "white-sugar", "coffee", "cheddar", "butter"];
@@ -105,6 +106,7 @@ export function ListPanel({ shop }: { shop: ShopState }) {
           </ul>
         </>
       )}
+      <SpecialsPicker shop={shop} />
     </section>
   );
 }
@@ -118,7 +120,7 @@ function Row({ item, lookup, waiting }: { item: ShopState["items"][number]; look
       <ItemIcon itemKey={key} className="shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="leading-tight break-words">{name}</p>
-        <p className="figures text-sm text-ink-soft">{status(lookup, waiting, size)}</p>
+        <p className="figures text-sm text-ink-soft">{status(lookup, waiting, size, item.qty)}</p>
       </div>
       <div className="flex shrink-0 items-center">
         <button
@@ -138,11 +140,11 @@ function Row({ item, lookup, waiting }: { item: ShopState["items"][number]; look
   );
 }
 
-function status(lookup: Lookup | undefined, waiting: boolean, size: string | null): string {
+function status(lookup: Lookup | undefined, waiting: boolean, size: string | null, qty: number): string {
   if (lookup?.status === "loading") return "Checking prices…";
   if (lookup?.status === "error") return "Couldn’t check this one";
   if (lookup?.status === "done") {
-    const first = STORE_IDS.flatMap((s) => lookup.result.offers[s].slice(0, 1));
+    const first = STORE_IDS.flatMap((s) => defaultOffer(lookup.result.offers[s], qty) ?? []);
     // Match the comparison: an old price only counts when there is nothing newer.
     const recent = first.filter((o) => isRecent(o.seen, new Date()));
     const prices = (recent.length ? recent : first).map((o) => o.price);

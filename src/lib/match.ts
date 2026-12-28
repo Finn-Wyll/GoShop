@@ -40,14 +40,14 @@ function candidates(text: string, products: RawProduct[]): Candidate[] {
   const staple = findCatalogItem(text);
   if (staple) {
     return products
-      .filter((p) => staple.must.every((re) => re.test(p.name)) && !staple.not?.test(p.name))
+      .filter((p) => [p.name, p.plainName ?? p.name].some((name) => staple.must.every((re) => re.test(name)) && !staple.not?.test(name)))
       .map((product) => ({ product, trailing: 0 }));
   }
   const wanted = words(stripSize(text));
   if (!wanted.length) return [];
   return products.flatMap((product) => {
     if (NOT_THE_PRODUCT.test(product.name) && !NOT_THE_PRODUCT.test(text)) return [];
-    const has = words(stripSize(product.name));
+    const has = words(stripSize(product.plainName ?? product.name));
     if (!wanted.every((w) => has.includes(w))) return [];
     const last = Math.max(...wanted.map((w) => has.lastIndexOf(w)));
     return [{ product, trailing: has.length - 1 - last }];

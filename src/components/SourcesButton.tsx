@@ -1,6 +1,6 @@
 "use client";
 
-import { Info } from "@phosphor-icons/react";
+import { Info, Newspaper } from "@phosphor-icons/react";
 import { useState } from "react";
 import { RECENT_DAYS } from "@/lib/basket";
 import { SURVEYS } from "@/lib/catalog";
@@ -27,8 +27,17 @@ export function SourcesButton() {
               </p>
             </section>
             <section>
+              <h3 className="font-semibold">This Week’s Specials</h3>
+              <p>
+                Choose your region under your list, and GoShop reads the specials off the <a className={link} href="https://www.spar.co.za/region-and-national-specials" target="_blank" rel="noopener noreferrer">leaflets on SPAR’s site</a>. In KwaZulu-Natal it also reads the Checkers and Pick n Pay leaflets on <a className={link} href="https://my-catalogue.co.za" target="_blank" rel="noopener noreferrer">My Catalogue</a>. Woolworths has no weekly leaflet.
+              </p>
+              <p className="mt-2">
+                Leaflets are pictures, so a price can be misread. Tap <Newspaper size={16} aria-hidden="true" className="inline align-[-0.15em]" /><span className="sr-only">the leaflet icon</span> beside a price to see it in the leaflet. Many specials need the store’s card.
+              </p>
+            </section>
+            <section>
               <h3 className="font-semibold">SPAR</h3>
-              <p>Each SPAR sets its own prices and few are online. You will mostly see prices from published surveys, with their date. Tap one to enter the price at your SPAR.</p>
+              <p>Anything not on special uses an older survey price or an estimate. Each SPAR sets its own prices, so tap one to enter what yours charges.</p>
             </section>
             <section>
               <h3 className="font-semibold">How a Store Wins</h3>
