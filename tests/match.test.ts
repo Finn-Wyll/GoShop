@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { matchProducts } from "@/lib/match";
+import { parseSize } from "@/lib/size";
+import { parsePricey } from "@/lib/sources/pricey";
+import type { RawProduct, StoreId } from "@/lib/types";
+
+const p = (store: StoreId, name: string, price: number): RawProduct => ({
+  id: `${store}-${name}`, store, name, price, size: parseSize(name), origin: "pricey",
+});
+const names = (r: ReturnType<typeof matchProducts>, s: StoreId) => r.byStore[s].map((m) => m.product.name);
+
+describe("matchProducts", () => {
+  it("picks the cheapest staple at the right size, not lookalikes", () => {
+    const r = matchProducts("white bread", [
+      p("checkers", "White Hamburger Roll Single", 2),
+      p("checkers", "Blue Ribbon White Bread 700g", 18.99),
+      p("checkers", "Albany Superior White Bread 700g", 17.99),
+      p("checkers", "Albany Low GI White Bread 700g", 15),
+    ]);
+    expect(names(r, "checkers")).toEqual(["Albany Superior White Bread 700g", "Blue Ribbon White Bread 700g"]);
+  });
+
+  it("scales a different pack size and says so", () => {
+    const [m] = matchProducts("cheddar cheese 400g", [p("woolworths", "Cheddar Cheese 240 g", 75)]).byStore.woolworths;
+    expect(m).toMatchObject({ price: 125, scaledFrom: "240 g" });
+  });
+
+  it("prefers the exact size over a cheaper scaled one", () => {
+    const r = matchProducts("tastic rice 2kg", [p("checkers", "Tastic Rice 1kg", 10), p("checkers", "Tastic Rice 2kg", 45)]);
+    expect(r.byStore.checkers[0]).toMatchObject({ price: 45, scaledFrom: undefined });
+  });
+
+  it("drops packs too far from the wanted size", () => {
+    expect(matchProducts("tastic rice 2kg", [p("checkers", "Tastic Rice 10kg", 200)]).byStore.checkers).toEqual([]);
+  });
+
+  it("puts a price far below its peers last", () => {
+    const r = matchProducts("sunflower oil", [
+      p("checkers", "Sunfoil Sunflower Oil 2L", 42.99), p("checkers", "Sunfoil Pure Sunflower Seed Oil 2L", 84),
+      p("pnp", "Sunfoil Sunflower Oil 2L", 84.99), p("pnp", "No Name Sunflower Oil 2L", 89.99), p("woolworths", "Sunflower Oil 2 L", 87.99),
+    ]);
+    expect(r.byStore.checkers.map((m) => [m.price, m.suspect])).toEqual([[84, false], [42.99, true]]);
+  });
+
+  it("trusts a cheap price that others are close to", () => {
+    const r = matchProducts("pasta", [16, 18, 19, 19.99, 34, 36, 39, 39, 42].map((price, i) => p("checkers", `Brand ${i} Spaghetti 500g`, price)));
+    expect(r.byStore.checkers[0]).toMatchObject({ price: 16, suspect: false });
+  });
+
+  it("uses the size most stores sell when none was typed", () => {
+    const r = matchProducts("hummus", [
+      p("checkers", "Hummus 200g", 30), p("woolworths", "Hummus 200g", 35), p("pnp", "Hummus 500g", 60), p("pnp", "Hummus 500g dip", 60),
+    ]);
+    expect(r.target).toEqual({ value: 200, unit: "g" });
+  });
+
+  it("puts the product itself ahead of things made with it", () => {
+    const r = matchProducts("oreo biscuits 128g", [p("pnp", "Oreo Biscuits Milkshake Mix 128g", 5), p("pnp", "Oreo Original Biscuits 128g", 20)]);
+    expect(names(r, "pnp")[0]).toBe("Oreo Original Biscuits 128g");
+  });
+});
+
+it("reads Pricey result cards and skips stores we do not cover", () => {
+  const card = (store: string, name: string, price: string) =>
+    `<p class="font-mono text-[11px] uppercase tracking-widest mb-0.5">${store}<span>✓ Verified</span></p><a class="g" href="/product/ab-1"><h3 class="x">${name}</h3></a><p class="t">${price}</p>`;
+  expect(parsePricey(card("Checkers", "Salt &amp; Vinegar 120g", "R 1 012,99") + card("Shoprite", "Milk 1L", "R 9,99"))).toEqual([
+    expect.objectContaining({ store: "checkers", name: "Salt & Vinegar 120g", price: 1012.99, size: { value: 120, unit: "g" }, id: "pricey-ab-1" }),
+  ]);
+});
