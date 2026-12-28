@@ -72,11 +72,12 @@ it("reads Pricey result cards and skips stores we do not cover", () => {
   expect(parsePricey(card("Checkers", "Sunflower Oil 2L", "R 42,99", "cmmrb5pw9000bwvrjfchmrg8e"))).toEqual([]);
 });
 
-it("tells a Pricey page without real products from one whose layout changed", async () => {
-  const page = (path: string) => vi.stubGlobal("fetch", async () => new Response(`<a href="/product/${path}">New layout</a>`));
-  page("cmmrb5wdw00j6wvrjnwnynq3b");
+it("tells a Pricey page with only other stores from one whose layout changed", async () => {
+  const page = (html: string) => vi.stubGlobal("fetch", async () => new Response(html));
+  const link = 'href="/product/bf708e38-fb12-48a8-a48a-7fd900775489"';
+  page(`<p class="uppercase tracking-widest mb-0.5">Clicks</p><a ${link}><h3>Omo Auto 2kg</h3></a><p>R 99,99</p>`);
   expect(await searchPricey("washing powder")).toEqual([]);
-  page("bf708e38-fb12-48a8-a48a-7fd900775489");
+  page(`<a ${link}>New layout</a>`);
   await expect(searchPricey("milk")).rejects.toThrow("format changed");
   vi.unstubAllGlobals();
 });

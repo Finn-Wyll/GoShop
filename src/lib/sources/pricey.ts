@@ -64,7 +64,8 @@ export async function searchPricey(query: string): Promise<RawProduct[]> {
   const res = await request(`${SEARCH}?${new URLSearchParams({ q: query })}`);
   const html = await res.text();
   const products = parsePricey(html);
-  // Real products on the page, but none we can read, means their markup changed.
-  if (!products.length && [...html.matchAll(/href="(\/product\/[^"]+)"/g)].some(([, path]) => REAL.test(path))) throw new Error("pricey.co.za page format changed");
+  // Products on the page, but no card we can read, means their markup changed.
+  // Cards from stores we do not cover are fine, and can be all there is.
+  if (!products.length && html.includes('href="/product/') && html.search(CARD) < 0) throw new Error("pricey.co.za page format changed");
   return products;
 }
