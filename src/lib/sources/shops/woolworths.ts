@@ -22,8 +22,11 @@ const SKIP = new RegExp(
     "entertaining", "flavours-of", "global-", "fresh-bakery-counter", "cakes-", "croissants", "fruit-mince", "teatime", "custards.*/cones",
   ].join("|")})`,
 );
-/** It stopped answering when asked every second and a half. */
+/** It stops answering when asked every second and a half. */
 const PAUSE_MS = 10_000;
+const PATIENCE_MS = 45_000;
+const REST_MS = [60_000, 180_000, 600_000];
+const DELIVER_EVERY = 25;
 const RECORD = '{"matched_terms":';
 
 interface Listed {
@@ -70,30 +73,35 @@ export function parseSitemap(xml: string): string[] {
   return [...new Set(paths)].filter((p) => DEPARTMENTS.includes(p.split("/")[0]) && !SKIP.test(`/${p}`));
 }
 
-export async function readWoolworths(): Promise<ShopProduct[]> {
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Hands over everything found so far every few pages, so a read that is cut short still counts. */
+export async function readWoolworths(deliver: (products: ShopProduct[]) => Promise<void>) {
   const paths = parseSitemap(await (await request(SITEMAP)).text());
   const below = (parent: string) => paths.filter((p) => p.startsWith(`${parent}/`) && p.split("/").length === parent.split("/").length + 1);
   const queue = DEPARTMENTS.flatMap(below);
   const found = new Map<string, ShopProduct>();
-  let failed = 0;
+  const retried = new Set<string>();
   let missed = 0;
   let pages = 0;
   for (let path = queue.shift(); path; path = queue.shift()) {
-    await new Promise((r) => setTimeout(r, PAUSE_MS));
+    await wait(PAUSE_MS);
     try {
-      const { products, total } = parseAisle(await (await request(ROOT + path)).text());
+      const { products, total } = parseAisle(await (await request(ROOT + path, {}, PATIENCE_MS)).text());
       for (const p of products) found.set(p.id, p);
       if (total > products.length) queue.push(...below(path));
-      pages++;
       missed = 0;
+      if (++pages % DELIVER_EVERY === 0) await deliver([...found.values()]);
     } catch (e) {
       console.warn(`Woolworths, ${path}: ${(e as Error).message}`);
-      failed++;
-      // A shop that stops answering is left alone, keeping what was read.
-      if (++missed > 2) break;
+      // It is given longer and longer to recover. If that does not help, it is left alone.
+      if (++missed > REST_MS.length) break;
+      if (!retried.has(path)) queue.push(path);
+      retried.add(path);
+      await wait(REST_MS[missed - 1]);
     }
   }
   if (!found.size) throw new Error("Woolworths could not be read");
-  console.log(`Woolworths: ${found.size} products on ${pages} pages, ${failed} failed`);
-  return [...found.values()];
+  await deliver([...found.values()]);
+  console.log(`Woolworths: ${found.size} products on ${pages} pages, ${queue.length} pages left`);
 }

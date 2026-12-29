@@ -1,7 +1,8 @@
 import { after, type NextRequest } from "next/server";
 import { isOurWorkflow } from "@/lib/github";
 import { leafletStatus, reading } from "@/lib/sources/leaflet";
-import { HOSTED, save } from "@/lib/sources/leaflet/shelf";
+import { HOSTED, load, save } from "@/lib/sources/leaflet/shelf";
+import { mergeShelves, SHOPS, shelfName, type Shelf } from "@/lib/sources/shops";
 import { sparChoice } from "@/lib/spar";
 import { HOME_REGION } from "@/lib/types";
 
@@ -34,6 +35,7 @@ export async function POST(request: NextRequest) {
   if (!(await isOurWorkflow(request.headers.get("authorization")))) return Response.json({ error: "Not allowed." }, { status: 401 });
   const { name, data } = (await request.json().catch(() => ({}))) as { name?: unknown; data?: unknown };
   if (typeof name !== "string" || !/^\w[\w.-]{0,150}$/.test(name) || typeof data !== "object" || !data) return Response.json({ error: "Send a name and data." }, { status: 400 });
-  await save(name, data);
+  const isShelf = SHOPS.some((s) => shelfName(s) === name);
+  await save(name, isShelf ? mergeShelves(await load<Shelf>(name), data as Shelf) : data);
   return Response.json({ saved: name });
 }

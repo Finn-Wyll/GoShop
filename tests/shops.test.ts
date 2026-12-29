@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { matchProducts } from "@/lib/match";
 import { parseSize } from "@/lib/size";
+import { mergeShelves } from "@/lib/sources/shops";
 import { parseAisle, parseSitemap } from "@/lib/sources/shops/woolworths";
 import type { Origin, RawProduct } from "@/lib/types";
 
@@ -21,6 +22,15 @@ describe("Woolworths' aisle pages", () => {
   it("keeps grocery aisles only", () => {
     const loc = (p: string) => `<loc>https://www.woolworths.co.za/browse/food-south-africa/${p}</loc>`;
     expect(parseSitemap(loc("pantry/oils-vinegars") + loc("pantry/oils-vinegars") + loc("pets/pet-toys") + loc("valentines-day/gifts"))).toEqual(["pantry/oils-vinegars"]);
+  });
+});
+
+describe("what a shorter read leaves out", () => {
+  it("keeps its last price, with its own date, for 30 days", () => {
+    const [a, b, c] = ["a", "b", "c"].map((id) => ({ id, name: id, price: 1 }));
+    const old = { at: "2026-12-20T00:00:00.000Z", products: [a, b, { ...c, seen: "2026-11-01T00:00:00.000Z" }] };
+    expect(mergeShelves(old, { at: "2026-12-29T00:00:00.000Z", products: [{ ...a, price: 2 }] }).products).toEqual([{ ...a, price: 2 }, { ...b, seen: old.at }]);
+    expect(mergeShelves(null, { at: old.at, products: [a] }).products).toEqual([a]);
   });
 });
 

@@ -156,7 +156,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "onions", aisle: "produce", name: "Onions", size: "1 kg", aliases: ["onion"], search: "onions",
-    must: [/onion/i], not: /mix|tomato|chopped|spring|soup|flavour|chips|rings|powder|pickled|dried|fried|salad|cheese|red|sprinkle|dip|garlic|crisps|spice/i,
+    must: [/onion/i], not: /mix|tomato|chopped|spring|soup|flavour|chips|rings|powder|pickled|dried|fried|salad|cheese|red|sprinkle|dip|garlic|crisps|spice|with|beef|chicken|relish|marmalade|bread|rolls?\b/i,
   },
   {
     id: "tomatoes", aisle: "produce", name: "Tomatoes", size: "1 kg", aliases: ["tomato"], search: "tomatoes",
@@ -216,7 +216,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "honey", aisle: "bakery", name: "Honey", size: "500 g", aliases: ["honey"], search: "honey",
-    must: [/\bhoney\b/i], not: /oat|bread|bran|mustard|flavour|nut|soy|cappuc|latte|chip|dip/i,
+    must: [/\bhoney\b/i], not: /oat|bread|bran|mustard|flavour|nut|soy|cappuc|latte|chip|dip|glaz|brisket|chicken|pork|gammon|yogh?urt|strained|sauce|dressing|\btea\b|cereal|granola|biscuit|cake|shampoo|soap/i,
   },
   {
     id: "syrup", aisle: "bakery", name: "Golden Syrup", size: "500 g", aliases: ["syrup", "golden syrup"], search: "golden syrup",

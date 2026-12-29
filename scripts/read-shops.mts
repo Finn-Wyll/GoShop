@@ -7,14 +7,13 @@ import { readWoolworths } from "@/lib/sources/shops/woolworths";
 import { save } from "@/lib/sources/leaflet/shelf";
 import { send } from "./send";
 
-const READERS: Partial<Record<ShopId, () => Promise<ShopProduct[]>>> = { woolworths: readWoolworths };
+const READERS: Partial<Record<ShopId, (deliver: (products: ShopProduct[]) => Promise<void>) => Promise<void>>> = { woolworths: readWoolworths };
 
 for (const shop of SHOPS) {
   const read = READERS[shop];
   if (!read) continue;
   try {
-    const shelf: Shelf = { products: await read(), at: new Date().toISOString() };
-    await (process.env.GOSHOP_URL ? send : save)(shelfName(shop), shelf);
+    await read((products) => (process.env.GOSHOP_URL ? send : save)(shelfName(shop), { products, at: new Date().toISOString() } satisfies Shelf));
   } catch (e) {
     // The app keeps what it had. A failed run makes GitHub email the owner.
     console.error(`${shop}: ${(e as Error).message}`);
