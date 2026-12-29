@@ -6,6 +6,7 @@ import { formatSize } from "./size";
 import { feedStores, searchFeed } from "./sources/feed";
 import { leafletProducts } from "./sources/leaflet";
 import { searchPricey } from "./sources/pricey";
+import { shopProducts } from "./sources/shops";
 import type { Offer, Origin, PriceResult, RawProduct, SparChoice, StoreId } from "./types";
 import { STORE_IDS, STORES } from "./types";
 
@@ -29,7 +30,7 @@ async function cachedFeed(store: StoreId, query: string): Promise<Fetched> {
   return { products: await searchFeed(store, query), at: new Date().toISOString() };
 }
 
-const SOURCE_NAMES: Record<Exclude<Origin, "leaflet" | "yours">, string> = {
+const SOURCE_NAMES: Record<Exclude<Origin, "leaflet" | "shop" | "yours">, string> = {
   pricey: "Pricey",
   feed: "Your feed",
 };
@@ -46,7 +47,7 @@ function toOffer({ product, price, otherSize, double, loose, suspect }: Match, a
     perKg: product.perKg ? product.price : undefined,
     origin: product.origin,
     seen: product.seen ?? at,
-    sourceName: product.origin === "leaflet" ? `${STORES[product.store].name} leaflet` : SOURCE_NAMES[product.origin as keyof typeof SOURCE_NAMES],
+    sourceName: product.origin === "leaflet" ? `${STORES[product.store].name} leaflet` : product.origin === "shop" ? `${STORES[product.store].name}’s own site` : SOURCE_NAMES[product.origin as keyof typeof SOURCE_NAMES],
     sourceUrl: product.url,
     note: [product.note, suspect && "Far below similar products, so check it before you rely on it."].filter(Boolean).join(" ") || undefined,
     suspect: suspect || undefined,
@@ -70,10 +71,11 @@ export async function lookupPrices(text: string, spar?: SparChoice): Promise<Pri
   const query = staple?.search ?? staple?.name ?? text;
   const feeds = feedStores();
 
-  const names = ["Pricey", "Leaflets", ...feeds.map((s) => `${STORES[s].name} feed`)];
+  const names = ["Pricey", "Leaflets", "Shop sites", ...feeds.map((s) => `${STORES[s].name} feed`)];
   const settled = await Promise.allSettled([
     cachedPricey(query),
     leafletFetch(spar),
+    shopProducts().then((products) => ({ products, at: new Date().toISOString() })),
     ...feeds.map((s) => cachedFeed(s, query)),
   ]);
   const failed = names.filter((_, i) => settled[i].status === "rejected");

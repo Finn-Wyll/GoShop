@@ -42,6 +42,17 @@ function suspectCeiling(sorted: number[]): number {
   return Math.max(0, ...sorted.filter((price, i) => price < low && (i + 1) / sorted.length <= SUSPECT_SHARE && sorted[i + 1] > price * SUSPECT_GAP));
 }
 
+/** A shop's own site knows its price better than a site that copies it. */
+const secondHand = (p: RawProduct) => Number(p.origin === "pricey");
+/** The same words in any order: "Milk 2 L Full Cream" is "Full Cream Milk 2 L". */
+const sameName = (p: RawProduct) => `${p.store} ${words(stripSize(p.name)).sort().join(" ")} ${p.size ? formatSize(p.size) : ""}`;
+
+/** Leaves out what a copying site says about a product the shop itself lists. */
+function firstHand(products: RawProduct[]): RawProduct[] {
+  const listed = new Set(products.filter((p) => p.origin === "shop").map(sameName));
+  return listed.size ? products.filter((p) => p.origin !== "pricey" || !listed.has(sameName(p))) : products;
+}
+
 interface Candidate {
   product: RawProduct;
   /** Words after the last search word: "Peanut Butter Biscuits" is a biscuit. */
@@ -105,7 +116,7 @@ function fitTo(target: Size, product: RawProduct): { price: number; off: number;
 
 export function matchProducts(text: string, products: RawProduct[]) {
   const staple = findCatalogItem(text);
-  const found = candidates(text, products);
+  const found = candidates(text, firstHand(products));
   const target = staple ? catalogSize(staple) : (parseSize(text) ?? commonSize(found));
 
   const usual = target
@@ -128,10 +139,10 @@ export function matchProducts(text: string, products: RawProduct[]) {
     byStore[store] = matches
       // One without a size only helps when there is nothing better, and only if it is the product itself.
       .filter((m) => m.off < UNKNOWN || (!sized && !m.trailing))
-      .map((m) => ({ ...m, loose: m.trailing > closest || undefined, suspect: (!m.otherSize || !!m.double) && m.price <= ceiling * (m.double ? 2 : 1) * (m.product.buy ?? 1) }))
+      .map((m) => ({ ...m, loose: m.trailing > closest || undefined, suspect: m.product.origin !== "shop" && (!m.otherSize || !!m.double) && m.price <= ceiling * (m.double ? 2 : 1) * (m.product.buy ?? 1) }))
       .sort((a, b) =>
         Number(a.suspect) - Number(b.suspect) || Number(!!a.otherSize) - Number(!!b.otherSize) || Number(!!a.product.buy) - Number(!!b.product.buy) ||
-        a.off - b.off || a.trailing - b.trailing || a.price - b.price)
+        a.off - b.off || a.trailing - b.trailing || secondHand(a.product) - secondHand(b.product) || a.price - b.price)
       .filter((m, i) => i < PER_STORE || (m.product.buy && !m.otherSize ? deals++ < EXTRAS : m.double && doubles++ < EXTRAS))
       .filter((m) => !m.far || (!near && !m.trailing && far++ < PER_STORE_FAR))
       .map(({ product, price, otherSize, double, loose, suspect }) => ({ product, price, otherSize, double, loose, suspect }));

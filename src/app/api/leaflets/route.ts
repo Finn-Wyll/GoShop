@@ -1,5 +1,5 @@
 import { after, type NextRequest } from "next/server";
-import { isLeafletWorkflow } from "@/lib/github";
+import { isOurWorkflow } from "@/lib/github";
 import { leafletStatus, reading } from "@/lib/sources/leaflet";
 import { HOSTED, save } from "@/lib/sources/leaflet/shelf";
 import { sparChoice } from "@/lib/spar";
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 /** Takes in what the GitHub workflow read, one file at a time. */
 export async function POST(request: NextRequest) {
   if (!HOSTED) return Response.json({ error: "Only a hosted copy takes leaflets in." }, { status: 404 });
-  if (!(await isLeafletWorkflow(request.headers.get("authorization")))) return Response.json({ error: "Not allowed." }, { status: 401 });
+  if (!(await isOurWorkflow(request.headers.get("authorization")))) return Response.json({ error: "Not allowed." }, { status: 401 });
   const { name, data } = (await request.json().catch(() => ({}))) as { name?: unknown; data?: unknown };
   if (typeof name !== "string" || !/^\w[\w.-]{0,150}$/.test(name) || typeof data !== "object" || !data) return Response.json({ error: "Send a name and data." }, { status: 400 });
   await save(name, data);

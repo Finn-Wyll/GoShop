@@ -24,6 +24,7 @@ Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 
 | Source | Covers | Notes |
 | --- | --- | --- |
+| [Woolworths' own site](https://www.woolworths.co.za) | Woolworths | Its aisle pages, read once a week at one page every ten seconds. Used ahead of Pricey. The prices are those shown without a delivery address. |
 | [Pricey](https://www.pricey.co.za) | Mostly Checkers, Pick n Pay and Woolworths | Read from its public search pages. There is no agreement or official API. Its listings carry no price date, but some show a usual price beside a special. |
 | SPAR's weekly leaflets | SPAR, by region | Pictures from [SPAR's site](https://www.spar.co.za/region-and-national-specials), read on your own machine. |
 | Checkers and Pick n Pay weekly leaflets | KwaZulu-Natal | Pictures from [My Catalogue](https://my-catalogue.co.za), read the same way. Its operator sells leaflet data, so keep this to light personal use. |
@@ -53,6 +54,8 @@ On Vercel it needs a private Blob store connected to the project, to keep what w
 - `CRON_SECRET`: lets Vercel's daily job in, a fallback described below. `vercel.json` sets its time.
 
 Reading leaflets is slow on Vercel, so a GitHub Action (`.github/workflows/leaflets.yml`) reads KwaZulu-Natal's at 03:17 South African time every day and sends the text to the app. Opening the app then only looks up what is saved. The Action proves who it is with the token GitHub signs for each run, so it needs no stored key. To run it by hand, open the repository's Actions tab, choose "Read leaflets" and press "Run workflow".
+
+A second Action (`.github/workflows/shops.yml`) reads the shops' own sites every Wednesday and sends the prices the same way. It takes up to an hour because it goes slowly, and it stops when a shop stops answering. The app then keeps the prices it had.
 
 - GitHub runs schedules from the default branch only, and pauses them in public repositories after 60 days without a commit. It emails you first, and one click turns it back on.
 - If the Action stops, Vercel's own daily job reads what is missing, only more slowly.

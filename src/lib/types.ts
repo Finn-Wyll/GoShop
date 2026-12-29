@@ -30,6 +30,7 @@ export interface LeafletSpot {
 
 /** Where a price came from. Shown next to every price in the interface. */
 export type Origin =
+  | "shop" // listed on the shop's own site
   | "pricey" // listed on pricey.co.za, just now
   | "leaflet" // read off a picture of a store's leaflet
   | "feed" // a feed configured with <STORE>_FEED_URL

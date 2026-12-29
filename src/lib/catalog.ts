@@ -54,12 +54,12 @@ export const CATALOG: CatalogItem[] = [
   {
     id: "eggs-30", aisle: "dairy", name: "Large Eggs", size: "30 pack", search: "large eggs",
     aliases: ["egg", "large egg", "tray of egg", "egg tray", "30 egg", "egg 30"],
-    must: [/eggs/i, /large/i], not: /extra large|chocolate|quail|noodle|free range|marshmallow/i,
+    must: [/eggs/i, /large/i], not: /extra large|chocolate|quail|noodle|marshmallow/i,
   },
   {
     id: "eggs-18", aisle: "dairy", name: "Box of Large Eggs", size: "18 pack", search: "large eggs",
     aliases: ["egg", "large egg", "18 egg", "egg 18"],
-    must: [/eggs/i, /large/i], not: /extra large|chocolate|quail|noodle|free range|marshmallow/i,
+    must: [/eggs/i, /large/i], not: /extra large|chocolate|quail|noodle|marshmallow/i,
   },
   {
     id: "butter", aisle: "dairy", name: "Salted Butter", size: "500 g", aliases: ["butter", "salted butter"],

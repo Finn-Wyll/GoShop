@@ -1,0 +1,39 @@
+name: Read shop prices
+
+# Reads shelf prices off the shops' own sites once a week, slowly, and hands
+# them to the hosted app.
+on:
+  schedule:
+    - cron: "11 4 * * 3" # Wednesdays, 06:11 in South Africa
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/shops.yml
+      - scripts/read-shops.mts
+      - src/lib/sources/shops/**
+
+permissions:
+  contents: read
+  id-token: write # proves to the app who is calling, so there is no key to store
+
+concurrency: shops
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+      - run: npx tsx scripts/read-shops.mts
+        env:
+          GOSHOP_URL: https://goshop-eta.vercel.app
