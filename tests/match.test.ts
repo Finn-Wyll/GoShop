@@ -88,6 +88,19 @@ describe("matchProducts", () => {
     const r = matchProducts("oreo biscuits 128g", [p("pnp", "Oreo Biscuits Milkshake Mix 128g", 5), p("pnp", "Oreo Original Biscuits 128g", 20)]);
     expect(names(r, "pnp")[0]).toBe("Oreo Original Biscuits 128g");
   });
+
+  it.each([
+    ["tuna 170 g", "Posh Pet Tuna in Jelly for Adult Cats 170 g", "Light Meat Tuna Chunks in Brine 170 g"],
+    ["hake 500 g", "Cerebos Iodated Table Salt in Shaker 500 g", "Frozen Crumbed Hake Portions 500 g"],
+    ["condensed milk", "Condensed Milk Rusks 385 g", "Full Cream Sweetened Condensed Milk 385 g"],
+    ["charcoal", "Colgate Slim Soft Charcoal Toothbrush", "Charcoal 4 kg"],
+    ["mixed vegetables", "Fresh Pet Frozen Chicken, Rice and Vegetables 900 g", "Frozen Mixed Vegetables 900 g"],
+    ["cream cheese", "Melrose Cheddar Flavoured Full Cream Cheese Spread 250 g", "Plain Full Fat Cream Cheese 250 g"],
+    ["fresh cream", "Fresh Cream Soup 250 ml", "Pouring Cream 250 ml"],
+    ["hot dog rolls", "Dog Rolls 6 pk", "White Hot Dog Rolls 6 pk"],
+  ])("finds %s without %s", (wanted, lookalike, real) => {
+    expect(names(matchProducts(wanted, [p("woolworths", lookalike, 5), p("woolworths", real, 50)]), "woolworths")).toEqual([real]);
+  });
 });
 
 it("reads Pricey result cards and skips stores we do not cover", () => {

@@ -25,6 +25,8 @@ const LAST_RESORT = [0.2, 10] as const;
 const PER_STORE_FAR = 2;
 /** "Flavoured drink" is what a cooldrink is called, not a hint that it is something else. */
 const NOT_THE_PRODUCT = /flavou?r(?!ed (?:soft |sparkling )?drink)|scented|x \d{2}\b/i;
+/** Tuna in jelly for cats is neither tuna nor jelly. */
+const FOR_PETS = /\b(?:cats?|kittens?|pupp(?:y|ies)|(?<!hot )dogs?|pet food|(?:posh|fresh) pets?)\b/i;
 const PER_STORE = 6;
 /** Deals and double packs sort last, so these many are kept as well. */
 const EXTRAS = 2;
@@ -63,7 +65,7 @@ function candidates(text: string, products: RawProduct[]): Candidate[] {
   const staple = findCatalogItem(text);
   if (staple) {
     return products
-      .filter((p) => [p.name, p.plainName ?? p.name].some((name) => staple.must.every((re) => re.test(name)) && !staple.not?.test(name)))
+      .filter((p) => !FOR_PETS.test(p.name) && [p.name, p.plainName ?? p.name].some((name) => staple.must.every((re) => re.test(name)) && !staple.not?.test(name)))
       .map((product) => ({ product, trailing: 0 }));
   }
   const wanted = words(stripSize(text));

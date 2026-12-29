@@ -22,6 +22,13 @@ const SKIP = new RegExp(
     "entertaining", "flavours-of", "global-", "fresh-bakery-counter", "cakes-", "croissants", "fruit-mince", "teatime", "custards.*/cones",
   ].join("|")})`,
 );
+/** Aisles left out above, or in another department, that do hold everyday groceries. */
+const ALSO = [
+  "deli-entertaining/deli-meats/sausages-viennas", "deli-entertaining/deli-meats/pork-cold-meats",
+  "household/braai-essentials/braai-wood-charcoal-lighters", "household/insect-repellents-auto-dispensers",
+  "toiletries-health/body-care/deodorants-antiperspirants/womens-roll-on", "toiletries-health/body-care/deodorants-antiperspirants/mens-roll-on",
+  "toiletries-health/body-care/lotions-balms-body-butters", "pantry/flavours-of-the-world/asian/asian-noodles",
+];
 /** It stops answering when asked every second and a half. */
 const PAUSE_MS = 10_000;
 const PATIENCE_MS = 45_000;
@@ -75,11 +82,11 @@ export function parseSitemap(xml: string): string[] {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Hands over everything found so far every few pages, so a read that is cut short still counts. */
-export async function readWoolworths(deliver: (products: ShopProduct[]) => Promise<void>) {
+/** Hands over everything found so far every few pages, so a read that is cut short still counts. Reads every aisle unless told which. */
+export async function readWoolworths(deliver: (products: ShopProduct[]) => Promise<void>, only: string[] = []) {
   const paths = parseSitemap(await (await request(SITEMAP)).text());
   const below = (parent: string) => paths.filter((p) => p.startsWith(`${parent}/`) && p.split("/").length === parent.split("/").length + 1);
-  const queue = DEPARTMENTS.flatMap(below);
+  const queue = only.length ? [...only] : [...ALSO, ...DEPARTMENTS.flatMap(below)];
   const found = new Map<string, ShopProduct>();
   const retried = new Set<string>();
   let missed = 0;

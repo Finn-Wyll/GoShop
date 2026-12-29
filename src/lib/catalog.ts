@@ -132,7 +132,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "oats", aisle: "bakery", name: "Oats", size: "1 kg", aliases: ["oat", "oats", "rolled oat", "jungle oats"], search: "oats 1kg",
-    must: [/oats/i], not: /bar|flavour|instant|biscuit|bread|drink|milk|muesli|granola|cookie|rusk|crunchies|gluten/i,
+    must: [/oats/i], not: /bar|flavour|instant|biscuit|bread|drink|milk|muesli|granola|cookie|rusk|crunchies|gluten|brine|beans|oatso|variety/i,
   },
   {
     id: "weet-bix", aisle: "bakery", name: "Weet-Bix", size: "900 g", aliases: ["weetbix", "weet bix", "cereal"], search: "weet-bix",
@@ -196,7 +196,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "rolls", aisle: "bakery", name: "Hot Dog Rolls", size: "6 pack", aliases: ["roll", "hot dog roll", "bread roll", "hamburger bun", "bun", "hamburger roll"], search: "hot dog rolls",
-    must: [/hot ?dog rolls?|hamburger (?:buns?|rolls?)/i], not: /sausage|chocolate|garlic/i,
+    must: [/hot ?dog rolls?|hamburger (?:buns?|rolls?)/i], not: /sausage|chocolate|garlic|gluten/i,
   },
   {
     id: "garlic-bread", aisle: "bakery", name: "Garlic Bread", size: "330 g", aliases: ["garlic bread", "garlic loaf"], search: "garlic bread",
@@ -216,7 +216,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "honey", aisle: "bakery", name: "Honey", size: "500 g", aliases: ["honey"], search: "honey",
-    must: [/\bhoney\b/i], not: /oat|bread|bran|mustard|flavour|nut|soy|cappuc|latte|chip|dip|glaz|brisket|chicken|pork|gammon|yogh?urt|strained|sauce|dressing|\btea\b|cereal|granola|biscuit|cake|shampoo|soap/i,
+    must: [/\bhoney\b/i], not: /oat|bread|bran|mustard|flavour|nut|soy|cappuc|latte|chip|dip|glaz|brisket|chicken|pork|gammon|yogh?urt|strained|sauce|dressing|\btea\b|cereal|granola|biscuit|cake|shampoo|soap|infused/i,
   },
   {
     id: "syrup", aisle: "bakery", name: "Golden Syrup", size: "500 g", aliases: ["syrup", "golden syrup"], search: "golden syrup",
@@ -232,7 +232,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "fresh-cream", aisle: "dairy", name: "Fresh Cream", size: "250 ml", aliases: ["cream", "fresh cream", "whipping cream"], search: "fresh cream",
-    must: [/fresh cream|cream cup/i], not: /sour|milk|ice|yog/i,
+    must: [/(?:fresh|pouring|whipping) cream|cream cup/i], not: /sour|milk|ice|yog|soup|sauce|long life|uht/i,
   },
   {
     id: "maas", aisle: "dairy", name: "Maas", size: "2 L", aliases: ["maas", "amasi", "sour milk"], search: "maas",
@@ -248,7 +248,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "cream-cheese", aisle: "dairy", name: "Cream Cheese", size: "250 g", aliases: ["cream cheese"], search: "cream cheese",
-    must: [/cream cheese/i], not: /bites|roulade|cottage/i,
+    must: [/cream cheese/i], not: /bites|roulade|cottage|full cream cheese/i,
   },
   {
     id: "cottage-cheese", aisle: "dairy", name: "Cottage Cheese", size: "250 g", aliases: ["cottage cheese"], search: "cottage cheese",
@@ -256,7 +256,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "custard", aisle: "dairy", name: "Custard", size: "1 L", aliases: ["custard", "ultra mel", "ultramel"], search: "custard",
-    must: [/custard/i], not: /powder|biscuit|creams|dessert/i,
+    must: [/custard/i], not: /powder|biscuit|creams|dessert|ice cream|brulee|brûlée/i,
   },
   {
     id: "chicken-portions", aisle: "meat", name: "Frozen Chicken Portions", size: "4 kg", aliases: ["chicken portion", "chicken piece", "mixed portion", "frozen chicken"], search: "chicken portions",
@@ -320,7 +320,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "hake", aisle: "frozen", name: "Hake Fillets", size: "500 g", aliases: ["hake", "fish", "fish fillet", "frozen fish", "hake fillet"], search: "hake",
-    must: [/hake/i], not: /finger|cake|burger|pie|curry/i,
+    must: [/\bhake\b/i], not: /finger|cake|burger|pie|curry/i,
   },
   {
     id: "frozen-chips", aisle: "frozen", name: "Frozen Chips", size: "1 kg", aliases: ["frozen chip", "slap chip", "oven chip", "french fries", "fries"], search: "frozen chips",
@@ -328,11 +328,11 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "frozen-peas", aisle: "frozen", name: "Frozen Peas", size: "1 kg", aliases: ["pea", "frozen pea", "garden pea"], search: "peas",
-    must: [/garden peas|frozen peas/i], not: /split|sauce|chick/i,
+    must: [/garden peas|frozen peas/i], not: /split|sauce|chick|carrot|corn|brine/i,
   },
   {
     id: "mixed-veg", aisle: "frozen", name: "Frozen Mixed Vegetables", size: "900 g", aliases: ["mixed vegetable", "mixed veg", "frozen vegetable", "frozen veg", "veg"], search: "mixed vegetables",
-    must: [/veg|country mix/i, /frozen|nature'?s garden/i], not: /sauce|lasagn|nugget/i,
+    must: [/veg|country mix/i, /frozen|nature'?s garden/i], not: /sauce|lasagn|nugget|stir.?fry/i,
   },
   {
     id: "ice-cream", aisle: "frozen", name: "Ice Cream", size: "1.8 L", aliases: ["ice cream", "ice-cream", "vanilla ice cream"], search: "ice cream",
@@ -344,7 +344,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "basmati-rice", aisle: "pantry", name: "Basmati Rice", size: "1 kg", aliases: ["basmati", "basmati rice"], search: "basmati rice",
-    must: [/basmati/i], not: /wholegrain|brown|flavour|cooked|lime/i,
+    must: [/basmati/i], not: /wholegrain|brown|flavour|cooked|lime|savoury|frozen|mix/i,
   },
   {
     id: "jasmine-rice", aisle: "pantry", name: "Jasmine Rice", size: "1 kg", aliases: ["jasmine", "jasmine rice"], search: "jasmine rice",
@@ -392,7 +392,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "chopped-tomatoes", aisle: "tins", name: "Tinned Tomatoes", size: "410 g", aliases: ["tinned tomato", "chopped tomato", "canned tomato", "tomatoes tin"], search: "peeled tomatoes",
-    must: [/tomato/i, /peeled|chopped|diced/i], not: /paste|puree|pasta|beans|soup|fresh/i,
+    must: [/tomato/i, /\bpeeled|chopped|diced/i], not: /paste|puree|pasta|beans|soup|fresh/i,
   },
   {
     id: "sweetcorn", aisle: "tins", name: "Creamstyle Sweetcorn", size: "410 g", aliases: ["sweetcorn", "corn", "creamstyle corn", "creamstyle sweetcorn", "sweet corn"], search: "style",
@@ -408,7 +408,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "beetroot", aisle: "tins", name: "Beetroot", size: "780 g", aliases: ["beetroot", "tinned beetroot", "sliced beetroot"], search: "beetroot",
-    must: [/beetroot/i], not: /juice|crisps|chips|fresh|salad|powder|hummus/i,
+    must: [/beetroot/i], not: /juice|crisps|chips|fresh|salad|powder|hummus|tortilla|wrap|bread/i,
   },
   {
     id: "mayonnaise", aisle: "tins", name: "Mayonnaise", size: "750 g", aliases: ["mayonnaise", "mayo"], search: "mayonnaise",
@@ -420,7 +420,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "condensed-milk", aisle: "tins", name: "Condensed Milk", size: "385 g", aliases: ["condensed milk"], search: "condensed milk",
-    must: [/condensed milk/i], not: /cappuc|coffee|hug|biscuit|fudge/i,
+    must: [/condensed milk/i], not: /cappuc|coffee|hug|biscuit|fudge|rusk|ice cream|cake/i,
   },
   {
     id: "rooibos", aisle: "drinks", name: "Rooibos Tea", size: "80 pack", aliases: ["rooibos", "rooibos tea", "red bush tea"], search: "rooibos tagless",
@@ -488,7 +488,7 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "charcoal", aisle: "braai", name: "Charcoal", size: "4 kg", aliases: ["charcoal", "briquette"], search: "charcoal",
-    must: [/charcoal/i], not: /toothpaste|face|soap|mask|starter/i,
+    must: [/charcoal/i], not: /tooth|face|soap|mask|starter/i,
   },
   {
     id: "firewood", aisle: "braai", name: "Firewood", size: "5 kg", aliases: ["firewood", "wood", "braai wood"], search: "firewood",

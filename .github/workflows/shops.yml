@@ -6,12 +6,9 @@ on:
   schedule:
     - cron: "11 4 * * 3" # Wednesdays, 06:11 in South Africa
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/shops.yml
-      - scripts/read-shops.mts
-      - src/lib/sources/shops/**
+    inputs:
+      aisles:
+        description: 'Only these aisles, such as "woolworths:pantry/tea". Empty reads everything, which takes about two hours.'
 
 permissions:
   contents: read
@@ -37,3 +34,4 @@ jobs:
       - run: npx tsx scripts/read-shops.mts
         env:
           GOSHOP_URL: https://goshop-eta.vercel.app
+          AISLES: ${{ inputs.aisles }}
