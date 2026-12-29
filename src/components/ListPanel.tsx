@@ -4,7 +4,7 @@ import { isRecent, planFor } from "@/lib/basket";
 import { plural, rands } from "@/lib/format";
 import { describe, itemKey } from "@/lib/parse";
 import { actions, type Lookup, type ShopState } from "@/lib/store";
-import { STORE_IDS } from "@/lib/types";
+import { NO_SIZE, STORE_IDS } from "@/lib/types";
 import { ItemIcon } from "./ItemIcon";
 import { ItemSearch } from "./ItemSearch";
 import { SpecialsPicker } from "./SpecialsPicker";
@@ -61,8 +61,9 @@ function status(lookup: Lookup | undefined, waiting: boolean, size: string | nul
     const recent = plans.filter((p) => p.parts.every(({ offer }) => isRecent(offer.seen, new Date())));
     const prices = (recent.length ? recent : plans).map((p) => p.cost);
     const deal = STORE_IDS.flatMap((s) => lookup.result.offers[s]).find((o) => o.buy && !o.otherSize);
+    const other = STORE_IDS.flatMap((s) => lookup.result.offers[s]).find((o) => o.otherSize && o.otherSize !== NO_SIZE && !o.buy);
     const label = lookup.result.size ?? "";
-    return prices.length ? [label, `from ${rands(Math.min(...prices))}${qty > 1 ? ` for ${qty}` : ""}`].filter(Boolean).join(", ") : deal ? `Only ${deal.buy} for ${rands(deal.price)}` : STORE_IDS.some((s) => lookup.result.offers[s].length) ? `No exact match for ${label || "this"}` : "No prices found";
+    return prices.length ? [label, `from ${rands(Math.min(...prices))}${qty > 1 ? ` for ${qty}` : ""}`].filter(Boolean).join(", ") : deal ? `Only ${deal.buy} for ${rands(deal.price)}` : other ? `Only ${other.otherSize} found, ${rands(other.price)}` : STORE_IDS.some((s) => lookup.result.offers[s].length) ? `No exact match for ${label || "this"}` : "No prices found";
   }
   return waiting ? "Waiting…" : (size ?? "Any size");
 }

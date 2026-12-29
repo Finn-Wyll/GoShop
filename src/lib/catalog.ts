@@ -156,11 +156,11 @@ export const CATALOG: CatalogItem[] = [
   },
   {
     id: "onions", aisle: "produce", name: "Onions", size: "1 kg", aliases: ["onion"], search: "onions",
-    must: [/onion/i], not: /mix|tomato|peeled|chopped|spring|soup|flavour|chips|rings|powder|pickled|dried|fried|salad|cheese|red|sprinkle|dip|garlic|crisps|spice/i,
+    must: [/onion/i], not: /mix|tomato|chopped|spring|soup|flavour|chips|rings|powder|pickled|dried|fried|salad|cheese|red|sprinkle|dip|garlic|crisps|spice/i,
   },
   {
     id: "tomatoes", aisle: "produce", name: "Tomatoes", size: "1 kg", aliases: ["tomato"], search: "tomatoes",
-    must: [/tomato/i], not: /style|peeled|chopped|tinned|sauce|paste|puree|tinned|canned|chopped|cherry|rosa|soup|dried|ketchup|peeled|diced|pasta|flavour|juice|relish|chutney|whole|braai|spice|baby|chips|basil|mix|in tomato|cocktail|beef|bredie|frozen|bean/i,
+    must: [/tomato/i], not: /style|peeled|chopped|tinned|sauce|paste|puree|tinned|canned|chopped|cherry|rosa|soup|dried|ketchup|peeled|diced|pasta|flavour|juice|relish|chutney|whole|braai|spice|baby|chips|basil|mix|in tomato|cocktail|beef|bredie|frozen|bean|snack|corn|cheese|bread|chicken/i,
   },
   {
     id: "bananas", aisle: "produce", name: "Bananas", size: "1 kg", aliases: ["banana"], search: "bananas",
@@ -187,8 +187,8 @@ export const CATALOG: CatalogItem[] = [
     must: [/dish ?wash/i, /liquid/i], not: /auto|machine|rinse|tablet|refill/i,
   },
   {
-    id: "soap", aisle: "care", name: "Dettol Herbal Soap", size: "175 g", aliases: ["soap", "bar soap", "dettol soap", "bath soap"], search: "dettol soap",
-    must: [/dettol/i, /soap/i], not: /liquid|hand ?wash|foam|refill/i,
+    id: "soap", aisle: "care", name: "Bar Soap", size: "175 g", aliases: ["soap", "bar soap", "soap bar", "bath soap", "dettol soap", "dettol herbal soap", "lifebuoy"], search: "soap",
+    must: [/soap/i, /\bbar\b|dettol|lifebuoy|protex|\blux\b|palmolive/i], not: /liquid|hand ?wash|foam|refill|laundry|dish|mega|holder/i,
   },
   {
     id: "toothpaste", aisle: "care", name: "Colgate Toothpaste", size: "100 ml", aliases: ["toothpaste", "colgate"], search: "colgate toothpaste",

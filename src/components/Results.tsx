@@ -69,11 +69,11 @@ export function Results({ shop, basket, pending, view, onView, headingRef }: {
         <div className="mt-5 rounded-panel bg-panel p-4 sm:p-5">
           <h3 className="font-semibold">No Prices Found</h3>
           <p className="text-ink-soft">These are left out of every total. Tap one to choose another size or add a price you know, or try a simpler name.</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
+          <ul className="mt-3 flex flex-wrap items-center gap-2">
             {basket.unpriced.map((l) => (
-              <li key={l.id}>
+              <li key={l.id} className="flex max-w-full flex-wrap items-center gap-2">
                 <button type="button" onClick={() => onOpen(l.id, firstWithOffers(shop, l.key))} className={`${button.quiet} max-w-full`}><span className="truncate">{l.name}</span></button>
-                <LineHint basket={basket} line={l} className="mt-2" />
+                <LineHint basket={basket} line={l} />
               </li>
             ))}
           </ul>
@@ -238,7 +238,7 @@ function ItemView({ basket, onOpen }: { basket: Basket; onOpen: Open }) {
 }
 
 /** The deal this line is closest to, at any store. */
-function LineHint({ basket, line, className }: { basket: Basket; line: Line; className: string }) {
+function LineHint({ basket, line, className }: { basket: Basket; line: Line; className?: string }) {
   const [nudge] = basket.stores.flatMap((s) => s.nudges.filter((n) => n.line === line.id)).sort((a, b) => a.add - b.add || b.saves - a.saves || a.offer.price - b.offer.price);
   return nudge ? <DealHint key={`${nudge.store}-${nudge.offer.id}`} nudge={nudge} name={line.name} showStore className={className} /> : null;
 }

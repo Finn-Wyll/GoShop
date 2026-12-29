@@ -51,8 +51,17 @@ describe("matchProducts", () => {
     expect(r.byStore.checkers[0]).toMatchObject({ price: 45, otherSize: undefined });
   });
 
-  it("drops packs too far from the wanted size", () => {
-    expect(matchProducts("tastic rice 2kg", [p("checkers", "Tastic Rice 10kg", 200)]).byStore.checkers).toEqual([]);
+  it("offers a far bigger pack only when the store has nothing closer, and never one of another order", () => {
+    const [big, bag, crumb] = [p("checkers", "Onions 4kg", 66.99), p("checkers", "Onions 2kg", 39.99), p("checkers", "Onions 100g", 9.99)];
+    expect(matchProducts("onions", [big, crumb]).byStore.checkers).toMatchObject([{ price: 66.99, otherSize: "4 kg" }]);
+    expect(names(matchProducts("onions", [big, bag]), "checkers")).toEqual(["Onions 2kg"]);
+    expect(matchProducts("onions", [crumb]).byStore.checkers).toEqual([]);
+  });
+
+  it("takes peeled onions for onions, and any bar for bar soap", () => {
+    expect(matchProducts("onions", [p("spar", "SPAR freshline Peeled Onions 1 kg", 27.99)]).byStore.spar).toMatchObject([{ price: 27.99, otherSize: undefined }]);
+    expect(names(matchProducts("soap", [p("spar", "Lifebuoy Hygiene Bar Soap 175 g", 14)]), "spar")).toHaveLength(1);
+    expect(names(matchProducts("tomatoes", [p("woolworths", "Tomato Cone Shaped Corn Snack 1 kg", 39.99)]), "woolworths")).toEqual([]);
   });
 
   it("puts a price far below its peers last", () => {
