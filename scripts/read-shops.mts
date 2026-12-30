@@ -1,16 +1,15 @@
 /**
  * Reads the shelf prices on the shops' own sites and hands them to the hosted
  * app. Run by .github/workflows/shops.yml. Without GOSHOP_URL it only reads.
- * AISLES, as "woolworths:pantry/tea pnp:eggs44805192", reads just those.
+ * AISLES, as "woolworths:pantry/tea woolworths:bakery/rusks", reads just those.
  */
 import { SHOPS, shelfName, type Shelf, type ShopId } from "@/lib/sources/shops";
-import { readPnp } from "@/lib/sources/shops/pnp";
 import type { Deliver } from "@/lib/sources/shops/slowly";
 import { readWoolworths } from "@/lib/sources/shops/woolworths";
 import { save } from "@/lib/sources/leaflet/shelf";
 import { send } from "./send";
 
-const READERS: Record<ShopId, (deliver: Deliver, only: string[]) => Promise<void>> = { pnp: readPnp, woolworths: readWoolworths };
+const READERS: Record<ShopId, (deliver: Deliver, only: string[]) => Promise<void>> = { woolworths: readWoolworths };
 const aisles = (process.env.AISLES ?? "").split(/\s+/).filter(Boolean);
 
 for (const shop of SHOPS) {

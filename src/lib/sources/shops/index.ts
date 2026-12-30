@@ -1,5 +1,4 @@
 import { parseSize } from "../../size";
-import { cardNote, today } from "../../specials";
 import type { RawProduct, StoreId } from "../../types";
 import { load } from "../leaflet/shelf";
 
@@ -10,12 +9,6 @@ export interface ShopProduct {
   price: number;
   was?: number;
   url?: string;
-  /** When the name does not say it all: "677 g". */
-  size?: string;
-  /** The price is for a kilogram. */
-  perKg?: true;
-  /** What it costs with the shop's card, for one or for `buy` together. */
-  card?: { price: number; buy?: number; until: string };
   /** ISO time it was read, when that was before the rest. */
   seen?: string;
 }
@@ -26,8 +19,8 @@ export interface Shelf {
   products: ShopProduct[];
 }
 
-/** The shops whose own sites can be read. Checkers turns automated visitors away. */
-export const SHOPS = ["pnp", "woolworths"] as const satisfies StoreId[];
+/** The shops whose own sites can be read. Checkers and Pick n Pay turn automated visitors away. */
+export const SHOPS = ["woolworths"] as const satisfies StoreId[];
 export type ShopId = (typeof SHOPS)[number];
 export const shelfName = (shop: ShopId) => `shop-${shop}`;
 
@@ -41,16 +34,6 @@ export function mergeShelves(old: Shelf | null, fresh: Shelf): Shelf {
   return { at: fresh.at, products: [...fresh.products, ...kept] };
 }
 
-/** One product, and once more at its card price when it has one. */
-export function toRaw(store: ShopId, { card, size, ...p }: ShopProduct, at: string): RawProduct[] {
-  const shelf: RawProduct = {
-    ...p, id: `shop-${store}-${p.id}`, store, origin: "shop", seen: p.seen ?? at,
-    size: p.perKg ? { value: 1000, unit: "g" } : parseSize(size ?? p.name),
-  };
-  if (!card) return [shelf];
-  return [shelf, { ...shelf, ...card, id: `${shelf.id}-card`, was: card.buy ? undefined : p.price, note: cardNote(store) }];
-}
-
 const made = new WeakMap<Shelf, RawProduct[]>();
 
 /** Everything last read off the shops' own sites. */
@@ -61,11 +44,10 @@ export async function shopProducts(): Promise<RawProduct[]> {
       if (!shelf) return [];
       const known = made.get(shelf);
       if (known) return known;
-      const products = shelf.products.flatMap((p) => toRaw(store, p, shelf.at));
+      const products = shelf.products.map((p): RawProduct => ({ ...p, id: `shop-${store}-${p.id}`, store, size: parseSize(p.name), origin: "shop", seen: p.seen ?? shelf.at }));
       made.set(shelf, products);
       return products;
     }),
   );
-  const day = today();
-  return shelves.flat().filter((p) => !p.until || p.until >= day);
+  return shelves.flat();
 }

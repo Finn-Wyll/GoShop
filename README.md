@@ -25,14 +25,13 @@ Checks: `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`.
 | Source | Covers | Notes |
 | --- | --- | --- |
 | [Woolworths' own site](https://www.woolworths.co.za) | Woolworths | Its aisle pages, read once a week at one page every ten seconds. Used ahead of Pricey. The prices are those shown without a delivery address. |
-| [Pick n Pay's own site](https://www.pnp.co.za) | Pick n Pay | Its aisles, read once a week at one page every ten seconds, between 04:00 and 08:45 UTC as its robots.txt asks. Used ahead of Pricey. The prices are those of the branch it shows without a delivery address, which is in Cape Town. Smart Shopper prices are listed beside the shelf price. |
 | [Pricey](https://www.pricey.co.za) | Mostly Checkers, Pick n Pay and Woolworths | Read from its public search pages. There is no agreement or official API. Its listings carry no price date, but some show a usual price beside a special. |
 | SPAR's weekly leaflets | SPAR, by region | Pictures from [SPAR's site](https://www.spar.co.za/region-and-national-specials), read on your own machine. |
 | Checkers and Pick n Pay weekly leaflets | KwaZulu-Natal | Pictures from [My Catalogue](https://my-catalogue.co.za), read the same way. Its operator sells leaflet data, so keep this to light personal use. |
 | Your own feed | Any store | Optional, see below. |
 | Prices the shopper enters | Any store | Stay in that browser. |
 
-The stores publish no price API. Checkers refuses automated requests, and this app does not try to get around that. SPAR stores set their own prices and few are online, so outside the specials SPAR relies on a feed or prices you enter.
+The stores publish no price API. Checkers and Pick n Pay refused automated requests when this was built, and this app does not try to get around that. SPAR stores set their own prices and few are online, so outside the specials SPAR relies on a feed or prices you enter.
 
 ### Leaflet Specials
 

@@ -1,5 +1,4 @@
 import { parseSize } from "../../size";
-import { cardNote, today } from "../../specials";
 import { HOME_REGION, type LeafletStatus, type RawProduct, type SparChoice, type StoreId, type StoreSpecials } from "../../types";
 import { parseBoxedPage, type BoxedStore } from "./boxed";
 import { fetchBranch, type Leaflet } from "./catalogue";
@@ -36,6 +35,7 @@ async function savedPage(file: string, store: StoreId): Promise<ReadPage | null>
 }
 
 /** Today in South Africa, as an ISO date. */
+const today = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(now);
 const isOn = (p: Pick<Page, "from" | "to">, day: string) => p.from !== null && p.to !== null && p.from <= day && day <= p.to;
 
 export interface DatedDeal extends Deal {
@@ -88,6 +88,7 @@ const plain = (name: string) =>
     .replace(/\s+or\s+[\w&'-]+/gi, "")
     .replace(/\s+(?:assorted|all variants)\b/gi, "");
 
+const CARDS: Partial<Record<StoreId, string>> = { spar: "a SPAR Rewards", pnp: "a Smart Shopper", checkers: "an Xtra Savings" };
 
 export function toProduct(deal: DatedDeal, i: number): RawProduct {
   return {
@@ -103,7 +104,7 @@ export function toProduct(deal: DatedDeal, i: number): RawProduct {
     origin: "leaflet",
     buy: deal.buy > 1 ? deal.buy : undefined,
     until: deal.until,
-    note: deal.card ? cardNote(deal.store) : undefined,
+    note: deal.card ? `Needs ${CARDS[deal.store]} card.` : undefined,
   };
 }
 
