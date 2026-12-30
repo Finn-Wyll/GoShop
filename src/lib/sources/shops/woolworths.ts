@@ -1,5 +1,6 @@
 import { request } from "../http";
 import type { ShopProduct } from "./index";
+import { readSlowly, type Deliver } from "./slowly";
 
 /**
  * Woolworths' own aisle pages. Its robots.txt allows these, but not its search
@@ -29,11 +30,8 @@ const ALSO = [
   "toiletries-health/body-care/deodorants-antiperspirants/womens-roll-on", "toiletries-health/body-care/deodorants-antiperspirants/mens-roll-on",
   "toiletries-health/body-care/lotions-balms-body-butters", "pantry/flavours-of-the-world/asian/asian-noodles",
 ];
-/** It stops answering when asked every second and a half. */
-const PAUSE_MS = 10_000;
+/** It stops answering when asked every second and a half, and takes a while to recover. */
 const PATIENCE_MS = 45_000;
-const REST_MS = [60_000, 180_000, 600_000];
-const DELIVER_EVERY = 25;
 const RECORD = '{"matched_terms":';
 
 interface Listed {
@@ -80,35 +78,13 @@ export function parseSitemap(xml: string): string[] {
   return [...new Set(paths)].filter((p) => DEPARTMENTS.includes(p.split("/")[0]) && !SKIP.test(`/${p}`));
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Hands over everything found so far every few pages, so a read that is cut short still counts. Reads every aisle unless told which. */
-export async function readWoolworths(deliver: (products: ShopProduct[]) => Promise<void>, only: string[] = []) {
+/** Reads every aisle unless told which. */
+export async function readWoolworths(deliver: Deliver, only: string[] = []) {
   const paths = parseSitemap(await (await request(SITEMAP)).text());
   const below = (parent: string) => paths.filter((p) => p.startsWith(`${parent}/`) && p.split("/").length === parent.split("/").length + 1);
-  const queue = only.length ? [...only] : [...ALSO, ...DEPARTMENTS.flatMap(below)];
-  const found = new Map<string, ShopProduct>();
-  const retried = new Set<string>();
-  let missed = 0;
-  let pages = 0;
-  for (let path = queue.shift(); path; path = queue.shift()) {
-    await wait(PAUSE_MS);
-    try {
-      const { products, total } = parseAisle(await (await request(ROOT + path, {}, PATIENCE_MS)).text());
-      for (const p of products) found.set(p.id, p);
-      if (total > products.length) queue.push(...below(path));
-      missed = 0;
-      if (++pages % DELIVER_EVERY === 0) await deliver([...found.values()]);
-    } catch (e) {
-      console.warn(`Woolworths, ${path}: ${(e as Error).message}`);
-      // It is given longer and longer to recover. If that does not help, it is left alone.
-      if (++missed > REST_MS.length) break;
-      if (!retried.has(path)) queue.push(path);
-      retried.add(path);
-      await wait(REST_MS[missed - 1]);
-    }
-  }
-  if (!found.size) throw new Error("Woolworths could not be read");
-  await deliver([...found.values()]);
-  console.log(`Woolworths: ${found.size} products on ${pages} pages, ${queue.length} pages left`);
+  const visit = async (path: string) => {
+    const { products, total } = parseAisle(await (await request(ROOT + path, {}, PATIENCE_MS)).text());
+    return { products, more: total > products.length ? below(path) : [] };
+  };
+  await readSlowly("Woolworths", only.length ? [...only] : [...ALSO, ...DEPARTMENTS.flatMap(below)], visit, deliver);
 }

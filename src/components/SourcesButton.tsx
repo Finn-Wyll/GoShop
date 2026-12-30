@@ -21,7 +21,7 @@ export function SourcesButton() {
             <section>
               <h3 className="font-semibold">Checkers, Pick n Pay and Woolworths</h3>
               <p>
-                Woolworths’ prices are read once a week from <a className={link} href="https://www.woolworths.co.za/browse/food" target="_blank" rel="noopener noreferrer">its own site</a>, which shows one price for shoppers who give no address. It charges a little more or less in some areas.
+                Pick n Pay’s and Woolworths’ prices are read once a week from their own sites, <a className={link} href="https://www.pnp.co.za" target="_blank" rel="noopener noreferrer">pnp.co.za</a> and <a className={link} href="https://www.woolworths.co.za/browse/food" target="_blank" rel="noopener noreferrer">woolworths.co.za</a>. These are the prices for shoppers who give no address. Some areas pay a little more or less.
               </p>
               <p className="mt-2">
                 The rest come from <a className={link} href="https://www.pricey.co.za" target="_blank" rel="noopener noreferrer">Pricey</a>, a South African price comparison site. Your branch may charge something else.

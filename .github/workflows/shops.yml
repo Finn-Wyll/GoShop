@@ -4,11 +4,11 @@ name: Read shop prices
 # them to the hosted app.
 on:
   schedule:
-    - cron: "11 4 * * 3" # Wednesdays, 06:11 in South Africa
+    - cron: "11 4 * * 3" # Wednesdays, 06:11 in South Africa. Pick n Pay takes visitors from 04:00 to 08:45 UTC
   workflow_dispatch:
     inputs:
       aisles:
-        description: 'Only these aisles, such as "woolworths:pantry/tea". Empty reads everything, which takes about two hours.'
+        description: 'Only these aisles, such as "woolworths:pantry/tea". Empty reads everything, which takes about three hours.'
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ concurrency: shops
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 270
     steps:
       - uses: actions/checkout@v5
         with:

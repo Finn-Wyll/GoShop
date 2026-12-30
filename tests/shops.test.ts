@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { matchProducts } from "@/lib/match";
 import { parseSize } from "@/lib/size";
-import { mergeShelves } from "@/lib/sources/shops";
+import { mergeShelves, toRaw } from "@/lib/sources/shops";
+import { isOpen, parseAnswer } from "@/lib/sources/shops/pnp";
+import { readSlowly } from "@/lib/sources/shops/slowly";
 import { parseAisle, parseSitemap } from "@/lib/sources/shops/woolworths";
 import type { Origin, RawProduct } from "@/lib/types";
 
@@ -22,6 +24,62 @@ describe("Woolworths' aisle pages", () => {
   it("keeps grocery aisles only", () => {
     const loc = (p: string) => `<loc>https://www.woolworths.co.za/browse/food-south-africa/${p}</loc>`;
     expect(parseSitemap(loc("pantry/oils-vinegars") + loc("pantry/oils-vinegars") + loc("pets/pet-toys") + loc("valentines-day/gifts"))).toEqual(["pantry/oils-vinegars"]);
+  });
+});
+
+describe("Pick n Pay's own site", () => {
+  const now = Date.parse("2026-12-30T04:30:00Z");
+  const promo = (promotionTextMessage: string, more = {}) => ({ promotionDisplayType: "SMART_SHOPPER", promotionTextMessage, startDate: "2026-12-27T22:00:00+0000", endDate: "2027-01-03T21:59:59+0000", ...more });
+  const read = (p: object) => parseAnswer({ products: [{ code: "000000000000000012_EA", name: "PnP Thing 1kg", ...p }] }, now)[0];
+
+  it("reads the till price, the usual price and a link", () => {
+    expect(read({ name: "PnP Hotdog  Rolls 6 Pack", price: { value: 17.99, oldPrice: 18.99, formattedValue: "R17.99" } })).toMatchObject({
+      id: "12_EA", name: "PnP Hotdog Rolls 6 Pack", price: 17.99, was: 18.99, url: "https://www.pnp.co.za/pnp-hotdog-rolls-6-pack/p/000000000000000012_EA",
+    });
+    expect(read({ price: { value: 10 }, available: false })).toBeUndefined();
+  });
+
+  it("knows meat by the kilogram from a pack of about a weight", () => {
+    const [mince] = toRaw("pnp", read({ name: "PnP Beef Mince", price: { value: 139.99, formattedValue: "R139.99/kg" } }), "now");
+    expect(mince).toMatchObject({ price: 139.99, perKg: true, size: { value: 1000, unit: "g" } });
+    const [legs] = toRaw("pnp", read({ name: "PnP Chicken Drumsticks 6 Pack", price: { value: 59.56923, formattedValue: "R59.57" }, averageWeight: { value: 0.677 } }), "now");
+    expect(legs).toMatchObject({ name: "PnP Chicken Drumsticks 6 Pack, about 677 g", price: 59.57, size: { value: 677, unit: "g" } });
+  });
+
+  it("lists the card price beside the shelf price, never instead of it", () => {
+    const raw = (...potentialPromotions: object[]) => toRaw("pnp", read({ price: { value: 28.99, formattedValue: "R28.99" }, potentialPromotions }), "now");
+    expect(raw(promo("2 For R46.00 "))).toMatchObject([{ price: 28.99 }, { price: 46, buy: 2, until: "2027-01-03", note: "Needs a Smart Shopper card." }]);
+    expect(raw(promo("R19.99 "))[1]).toMatchObject({ price: 19.99, was: 28.99 });
+    // A mix of different things, one that costs more, one that is over and one that has not begun.
+    expect(raw(promo("Combo For R49.99"), promo("R30.99"), promo("R9.99", { endDate: "2026-12-28T21:59:59+0000" }), promo("R9.99", { startDate: "2027-01-03T22:00:00+0000" }))).toHaveLength(1);
+  });
+
+  it("is visited only in the hours it asks for", () => {
+    const open = (time: string) => isOpen(new Date(`2026-12-30T${time}:00Z`));
+    expect([open("03:59"), open("04:00"), open("08:42"), open("08:44")]).toEqual([false, true, true, false]);
+  });
+});
+
+describe("reading slowly", () => {
+  it("goes on after a fault, tries that page once more, and stops when told no", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const asked: string[] = [];
+    let saved = 0;
+    const visit = async (page: string) => {
+      asked.push(page);
+      if (page === "b" && asked.filter((p) => p === "b").length === 1) throw new Error("timeout");
+      if (page === "d") throw new Error("shop answered 403");
+      return { products: [{ id: page, name: page, price: 1 }], more: page === "a" ? ["d", "e"] : [] };
+    };
+    const done = readSlowly("Shop", ["a", "b", "c"], visit, async (p) => void (saved = p.length));
+    await vi.runAllTimersAsync();
+    await done;
+    expect(asked).toEqual(["a", "b", "c", "d"]);
+    expect(saved).toBe(2);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 });
 
